@@ -89,7 +89,7 @@ class _BulletinsScreenState extends State<BulletinsScreen> {
           : eleveProvider.error != null
               ? Center(child: Padding(
                   padding: const EdgeInsets.all(20.0),
-                  child: Text('Erreur: ${eleveProvider.error}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                  child: Text(eleveProvider.error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
                 ))
               : bulletins.isEmpty
                   ? _buildEmptyState(theme)

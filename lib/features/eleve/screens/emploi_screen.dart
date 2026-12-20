@@ -56,7 +56,7 @@ class _EmploiScreenState extends State<EmploiScreen> with SingleTickerProviderSt
           : eleveProvider.error != null
               ? Center(child: Padding(
                   padding: const EdgeInsets.all(20.0),
-                  child: Text('Erreur: ${eleveProvider.error}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                  child: Text(eleveProvider.error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
                 ))
               : TabBarView(
               controller: _tabController,

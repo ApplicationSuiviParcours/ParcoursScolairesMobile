@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:gestparc/core/network/api.dart';
 import 'package:gestparc/core/network/dio_client.dart';
 import 'package:gestparc/core/routes/app_router.dart';
 import 'package:gestparc/core/theme/app_theme.dart';
@@ -8,6 +9,7 @@ import 'package:gestparc/features/auth/providers/auth_provider.dart';
 import 'package:gestparc/features/auth/services/auth_service.dart';
 import 'package:gestparc/features/eleve/providers/eleve_provider.dart';
 import 'package:gestparc/features/eleve/services/eleve_service.dart';
+import 'package:gestparc/features/etablissement/etablissement_provider.dart';
 import 'package:gestparc/features/parent/providers/parent_provider.dart';
 import 'package:gestparc/features/parent/services/parent_service.dart';
 
@@ -19,6 +21,7 @@ void main() async {
 
   // Initialize Core Services
   final dioClient = DioClient();
+  final api = Api(dioClient);
   final authService = AuthService(dioClient);
   final authProvider = AuthProvider(authService);
   // Initialize Feature Services
@@ -34,7 +37,9 @@ void main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => ThemeProvider()),
         Provider<DioClient>.value(value: dioClient),
+        Provider<Api>.value(value: api),
         ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
+        ChangeNotifierProvider(create: (_) => EtablissementProvider(api, authProvider)),
         ChangeNotifierProvider(create: (_) => EleveProvider(eleveService)),
         ChangeNotifierProvider(create: (_) => ParentProvider(parentService)),
 

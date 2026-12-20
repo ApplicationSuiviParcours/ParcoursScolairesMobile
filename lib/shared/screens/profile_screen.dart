@@ -203,6 +203,7 @@ class ProfileScreen extends StatelessWidget {
     switch (role.toLowerCase()) {
       case 'eleve': return 'Compte Élève';
       case 'parent': return 'Compte Parent';
+      case 'enseignant': return 'Compte Enseignant';
       case 'administrateur': return 'Compte Admin';
       default: return role;
     }
@@ -212,6 +213,7 @@ class ProfileScreen extends StatelessWidget {
     switch (role.toLowerCase()) {
       case 'eleve': return const Color(0xFF6366F1);
       case 'parent': return const Color(0xFF10B981);
+      case 'enseignant': return const Color(0xFF0EA5E9);
       default: return const Color(0xFF6366F1);
     }
   }

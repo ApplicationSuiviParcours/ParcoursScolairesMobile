@@ -5,6 +5,9 @@ class ApiConstants {
   /// Toggle this flag to switch between local development and production
   static const bool useLocalServer = false;
 
+  /// Autre serveur choisi à la compilation : --dart-define=API_URL=http://…/api/
+  static const String _serveurImpose = String.fromEnvironment('API_URL');
+
   /// Production API URL
   static const String productionUrl = 'https://gestparc.itmaster-africa.com/api/';
 
@@ -19,6 +22,7 @@ class ApiConstants {
   /// Base URL of the Laravel API
   /// Resolves automatically depending on the platform when [useLocalServer] is true.
   static String get baseUrl {
+    if (_serveurImpose.isNotEmpty) return _serveurImpose;
     if (useLocalServer) {
       if (kIsWeb) {
         return localWebUrl;

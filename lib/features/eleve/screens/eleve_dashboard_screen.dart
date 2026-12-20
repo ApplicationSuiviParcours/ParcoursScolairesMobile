@@ -456,6 +456,8 @@ class _EleveDashboardScreenState extends State<EleveDashboardScreen> {
         _buildModuleCard(context, 'Mes Bulletins', Icons.folder_shared_rounded, const Color(0xFFF59E0B), '/eleve/bulletins'),
         _buildModuleCard(context, 'Mon Parcours', Icons.history_edu_rounded, const Color(0xFF8B5CF6), '/eleve/parcours'),
         _buildModuleCard(context, 'Emploi du Temps', Icons.calendar_today_rounded, const Color(0xFF10B981), '/eleve/emploi'),
+        _buildModuleCard(context, 'Mes Cours', Icons.menu_book_rounded, const Color(0xFF0EA5E9), '/eleve/cours'),
+        _buildModuleCard(context, 'Frais et paiements', Icons.payments_rounded, const Color(0xFF059669), '/eleve/paiements'),
       ],
     );
   }

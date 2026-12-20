@@ -1,3 +1,4 @@
+import 'package:gestparc/core/network/api.dart';
 import 'package:gestparc/core/network/dio_client.dart';
 import 'package:dio/dio.dart';
 
@@ -17,7 +18,7 @@ class EleveService {
       );
       return response.data ?? [];
     } catch (e) {
-      throw Exception('Erreur de téléchargement du certificat: $e');
+      throw ApiException(messageErreur(e));
     }
   }
 
@@ -26,7 +27,7 @@ class EleveService {
       final response = await dioClient.dio.get('eleve/dashboard');
       return response.data;
     } catch (e) {
-      throw Exception('Erreur tableau de bord: $e');
+      throw ApiException(messageErreur(e));
     }
   }
 
@@ -41,7 +42,7 @@ class EleveService {
       );
       return response.data;
     } catch (e) {
-      throw Exception('Erreur notes: $e');
+      throw ApiException(messageErreur(e));
     }
   }
 
@@ -56,7 +57,7 @@ class EleveService {
       );
       return response.data;
     } catch (e) {
-      throw Exception('Erreur absences: $e');
+      throw ApiException(messageErreur(e));
     }
   }
 
@@ -71,7 +72,7 @@ class EleveService {
       );
       return response.data;
     } catch (e) {
-      throw Exception('Erreur lors de la justification: $e');
+      throw ApiException(messageErreur(e));
     }
   }
 
@@ -86,7 +87,7 @@ class EleveService {
       );
       return response.data;
     } catch (e) {
-      throw Exception('Erreur bulletins: $e');
+      throw ApiException(messageErreur(e));
     }
   }
 
@@ -96,7 +97,7 @@ class EleveService {
       final response = await dioClient.dio.get(endpoint);
       return response.data;
     } catch (e) {
-      throw Exception('Erreur parcours: $e');
+      throw ApiException(messageErreur(e));
     }
   }
 
@@ -107,7 +108,7 @@ class EleveService {
       // La ressource retourne souvent l'objet directement sous 'data' ou à la racine
       return response.data['data'] ?? response.data;
     } catch (e) {
-      throw Exception('Erreur détail bulletin: $e');
+      throw ApiException(messageErreur(e));
     }
   }
 
@@ -116,7 +117,7 @@ class EleveService {
       final response = await dioClient.dio.get('eleve/agenda');
       return response.data['data'] ?? [];
     } catch (e) {
-      throw Exception('Erreur agenda: $e');
+      throw ApiException(messageErreur(e));
     }
   }
 }

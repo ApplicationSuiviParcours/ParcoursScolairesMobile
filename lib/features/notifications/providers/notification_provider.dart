@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gestparc/core/network/api.dart';
 import 'package:gestparc/features/notifications/services/notification_service.dart';
 
 class NotificationProvider extends ChangeNotifier {
@@ -26,7 +27,7 @@ class NotificationProvider extends ChangeNotifier {
       _notifications = data['data'] ?? [];
       _isLoading = false;
     } catch (e) {
-      _error = e.toString();
+      _error = messageErreur(e);
       _isLoading = false;
     }
     notifyListeners();

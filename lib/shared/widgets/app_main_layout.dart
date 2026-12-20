@@ -41,6 +41,14 @@ class AppMainLayout extends StatelessWidget {
         NavItem(icon: Icons.calendar_today_outlined, activeIcon: Icons.calendar_today_rounded, label: 'Emploi du temps', route: '$baseRoute/emploi'),
         NavItem(icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: 'Profil', route: '/profile'),
       ];
+    } else if (role == 'enseignant') {
+      items = [
+        NavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Accueil', route: baseRoute),
+        NavItem(icon: Icons.how_to_reg_outlined, activeIcon: Icons.how_to_reg_rounded, label: 'Appel', route: '$baseRoute/appel'),
+        NavItem(icon: Icons.chat_bubble_outline_rounded, activeIcon: Icons.chat_bubble_rounded, label: 'Messagerie', route: '/notifications', isCenter: true),
+        NavItem(icon: Icons.assignment_outlined, activeIcon: Icons.assignment_rounded, label: 'Notes', route: '$baseRoute/evaluations'),
+        NavItem(icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: 'Profil', route: '/profile'),
+      ];
     } else {
       items = [
         NavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Accueil', route: baseRoute),

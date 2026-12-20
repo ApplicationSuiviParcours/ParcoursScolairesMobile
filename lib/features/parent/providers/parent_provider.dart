@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gestparc/core/network/api.dart';
 import 'package:gestparc/features/parent/services/parent_service.dart';
 
 class ParentProvider extends ChangeNotifier {
@@ -26,7 +27,7 @@ class ParentProvider extends ChangeNotifier {
       _enfants = response['data'] ?? [];
       _statsGlobal = response['stats_global'];
     } catch (e) {
-      _error = e.toString();
+      _error = messageErreur(e);
     } finally {
       _isLoading = false;
       notifyListeners();

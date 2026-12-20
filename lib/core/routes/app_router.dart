@@ -9,6 +9,14 @@ import 'package:gestparc/features/eleve/screens/bulletins_screen.dart';
 import 'package:gestparc/features/eleve/screens/bulletin_detail_screen.dart';
 import 'package:gestparc/features/eleve/screens/emploi_screen.dart';
 import 'package:gestparc/features/eleve/screens/parcours_screen.dart';
+import 'package:gestparc/features/cours/cours_screen.dart';
+import 'package:gestparc/features/enseignant/appel_screen.dart';
+import 'package:gestparc/features/enseignant/cours_enseignant_screen.dart';
+import 'package:gestparc/features/enseignant/enseignant_dashboard_screen.dart';
+import 'package:gestparc/features/enseignant/evaluation_form_screen.dart';
+import 'package:gestparc/features/enseignant/evaluations_screen.dart';
+import 'package:gestparc/features/enseignant/notes_saisie_screen.dart';
+import 'package:gestparc/features/paiements/paiements_screen.dart';
 import 'package:gestparc/features/parent/screens/parent_dashboard_screen.dart';
 import 'package:gestparc/features/parent/screens/enfant_detail_screen.dart';
 
@@ -45,6 +53,8 @@ class AppRouter {
           return '/eleve';
         } else if (authProvider.role == 'parent') {
           return '/parent';
+        } else if (authProvider.role == 'enseignant') {
+          return '/enseignant';
         }
         return '/eleve';
       }
@@ -120,6 +130,8 @@ class AppRouter {
                 name: 'eleve_emploi',
                 builder: (context, state) => const EmploiScreen(),
               ),
+              GoRoute(path: 'paiements', name: 'eleve_paiements', builder: (context, state) => const PaiementsScreen()),
+              GoRoute(path: 'cours', name: 'eleve_cours', builder: (context, state) => const CoursScreen()),
             ],
           ),
           
@@ -191,12 +203,56 @@ class AppRouter {
                       return EmploiScreen(childId: id);
                     },
                   ),
+                  GoRoute(
+                    path: 'paiements',
+                    name: 'parent_enfant_paiements',
+                    builder: (context, state) => PaiementsScreen(childId: int.parse(state.pathParameters['id']!)),
+                  ),
+                  GoRoute(
+                    path: 'cours',
+                    name: 'parent_enfant_cours',
+                    builder: (context, state) => CoursScreen(childId: int.parse(state.pathParameters['id']!)),
+                  ),
                 ],
               ),
             ],
           ),
 
-
+          // Enseignant Routes
+          GoRoute(
+            path: '/enseignant',
+            name: 'enseignant_dashboard',
+            builder: (context, state) => const EnseignantDashboardScreen(),
+            routes: [
+              GoRoute(path: 'appel', name: 'enseignant_appel', builder: (context, state) => const AppelScreen()),
+              GoRoute(
+                path: 'evaluations',
+                name: 'enseignant_evaluations',
+                builder: (context, state) => const EvaluationsScreen(),
+                routes: [
+                  GoRoute(path: 'nouvelle', name: 'enseignant_evaluation_nouvelle', builder: (context, state) => const EvaluationFormScreen()),
+                  GoRoute(
+                    path: ':id',
+                    name: 'enseignant_notes',
+                    builder: (context, state) => NotesSaisieScreen(id: int.parse(state.pathParameters['id']!)),
+                    routes: [
+                      GoRoute(
+                        path: 'modifier',
+                        name: 'enseignant_evaluation_modifier',
+                        builder: (context, state) => EvaluationFormScreen(id: int.parse(state.pathParameters['id']!)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: 'cours',
+                name: 'enseignant_cours',
+                builder: (context, state) => const CoursEnseignantScreen(),
+                routes: [GoRoute(path: 'nouveau', name: 'enseignant_cours_nouveau', builder: (context, state) => const CoursDepotScreen())],
+              ),
+            ],
+          ),
 
           // Shared Shell Routes
           GoRoute(

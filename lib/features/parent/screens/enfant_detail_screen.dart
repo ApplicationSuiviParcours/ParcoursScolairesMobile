@@ -376,6 +376,22 @@ class _EnfantDetailScreenState extends State<EnfantDetailScreen> {
           const Color(0xFF0EA5E9),
           '/parent/enfant/$enfantId/emploi'
         ),
+        _buildModuleCard(
+          context,
+          'Cours',
+          'Consulter',
+          Icons.menu_book_rounded,
+          const Color(0xFF2563EB),
+          '/parent/enfant/$enfantId/cours'
+        ),
+        _buildModuleCard(
+          context,
+          'Frais et paiements',
+          'Voir les reçus',
+          Icons.payments_rounded,
+          const Color(0xFF059669),
+          '/parent/enfant/$enfantId/paiements'
+        ),
       ],
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:gestparc/features/auth/providers/auth_provider.dart';
 import 'package:gestparc/core/theme/theme_provider.dart';
+import 'package:gestparc/features/etablissement/etablissement_provider.dart';
 import 'package:gestparc/core/utils/image_utils.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -45,16 +46,18 @@ class AppDrawer extends StatelessWidget {
                   onTap: () {
                     if (role == 'eleve') context.go('/eleve');
                     else if (role == 'parent') context.go('/parent');
+                    else if (role == 'enseignant') context.go('/enseignant');
                   },
                 ),
 
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Text('MA SCOLARITÉ', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.grey, letterSpacing: 1.5)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  child: Text(role == 'enseignant' ? 'MES CLASSES' : 'MA SCOLARITÉ', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.grey, letterSpacing: 1.5)),
                 ),
 
                 if (role == 'eleve') ..._buildEleveItems(context),
                 if (role == 'parent') ..._buildParentItems(context),
+                if (role == 'enseignant') ..._buildEnseignantItems(context),
 
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 16, vertical: 20),
@@ -117,6 +120,7 @@ class AppDrawer extends StatelessWidget {
   Widget _buildHeader(BuildContext context, dynamic user, String role, String photoUrl) {
     final theme = Theme.of(context);
     final roleColors = _getRoleColors(role);
+    final ecole = context.watch<EtablissementProvider>();
     
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 70, 24, 32),
@@ -145,6 +149,31 @@ class AppDrawer extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 24),
+          if (ecole.nom != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  if (ecole.logo != null)
+                    Container(
+                      width: 36,
+                      height: 36,
+                      margin: const EdgeInsets.only(right: 10),
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                      child: Image.memory(ecole.logo!, fit: BoxFit.contain, errorBuilder: (context, error, stackTrace) => const Icon(Icons.school_rounded, size: 22)),
+                    ),
+                  Expanded(
+                    child: Text(
+                      ecole.nom!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           Text(
             user?['name'] ?? 'Utilisateur',
             style: GoogleFonts.poppins(
@@ -181,9 +210,15 @@ class AppDrawer extends StatelessWidget {
     _buildDrawerItem(context, icon: Icons.event_busy_rounded, label: 'Mes Absences', onTap: () => context.push('/eleve/absences')),
     _buildDrawerItem(context, icon: Icons.folder_shared_rounded, label: 'Mes Bulletins', onTap: () => context.push('/eleve/bulletins')),
     _buildDrawerItem(context, icon: Icons.calendar_month_rounded, label: 'Emploi du temps', onTap: () => context.push('/eleve/emploi')),
+    _buildDrawerItem(context, icon: Icons.menu_book_rounded, label: 'Mes Cours', onTap: () => context.push('/eleve/cours')),
+    _buildDrawerItem(context, icon: Icons.payments_rounded, label: 'Frais et paiements', onTap: () => context.push('/eleve/paiements')),
   ];
 
-
+  List<Widget> _buildEnseignantItems(BuildContext context) => [
+    _buildDrawerItem(context, icon: Icons.how_to_reg_rounded, label: "Faire l'appel", onTap: () => context.push('/enseignant/appel')),
+    _buildDrawerItem(context, icon: Icons.assignment_rounded, label: 'Évaluations et notes', onTap: () => context.push('/enseignant/evaluations')),
+    _buildDrawerItem(context, icon: Icons.menu_book_rounded, label: 'Mes Cours', onTap: () => context.push('/enseignant/cours')),
+  ];
 
   List<Widget> _buildParentItems(BuildContext context) => [
     _buildDrawerItem(context, icon: Icons.family_restroom_rounded, label: 'Mes Enfants', onTap: () => context.go('/parent')),
@@ -268,6 +303,7 @@ class AppDrawer extends StatelessWidget {
     switch (role.toLowerCase()) {
       case 'eleve': return 'Portail Élève';
       case 'parent': return 'Portail Parent';
+      case 'enseignant': return 'Portail Enseignant';
       case 'administrateur': return 'Administration';
       default: return role;
     }
@@ -277,6 +313,7 @@ class AppDrawer extends StatelessWidget {
     switch (role.toLowerCase()) {
       case 'eleve': return [const Color(0xFF6366F1), const Color(0xFF8B5CF6)];
       case 'parent': return [const Color(0xFF10B981), const Color(0xFF059669)];
+      case 'enseignant': return [const Color(0xFF0EA5E9), const Color(0xFF2563EB)];
       default: return [const Color(0xFF6366F1), const Color(0xFF6366F1)];
     }
   }

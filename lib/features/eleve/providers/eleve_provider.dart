@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gestparc/core/network/api.dart';
 import 'package:gestparc/features/eleve/services/eleve_service.dart';
 
 class EleveProvider extends ChangeNotifier {
@@ -32,7 +33,7 @@ class EleveProvider extends ChangeNotifier {
       _dashboardData = data;
       _isLoading = false;
     } catch (e) {
-      _error = e.toString();
+      _error = messageErreur(e);
       _isLoading = false;
     }
     notifyListeners();
@@ -61,7 +62,7 @@ class EleveProvider extends ChangeNotifier {
       }
       _isLoading = false;
     } catch (e) {
-      _error = e.toString();
+      _error = messageErreur(e);
       _isLoading = false;
     }
     notifyListeners();
@@ -83,7 +84,7 @@ class EleveProvider extends ChangeNotifier {
       }
       _isLoading = false;
     } catch (e) {
-      _error = e.toString();
+      _error = messageErreur(e);
       _isLoading = false;
     }
     notifyListeners();
@@ -119,7 +120,7 @@ class EleveProvider extends ChangeNotifier {
       }
       _isLoading = false;
     } catch (e) {
-      _error = e.toString();
+      _error = messageErreur(e);
       _isLoading = false;
     }
     notifyListeners();
@@ -145,7 +146,7 @@ class EleveProvider extends ChangeNotifier {
       }
       _isLoading = false;
     } catch (e) {
-      _error = e.toString();
+      _error = messageErreur(e);
       _isLoading = false;
     }
     notifyListeners();
@@ -171,7 +172,7 @@ class EleveProvider extends ChangeNotifier {
       _dashboardData = {...?_dashboardData, 'emploi': emploiList};
       _isLoading = false;
     } catch (e) {
-      _error = e.toString();
+      _error = messageErreur(e);
       _isLoading = false;
     }
     notifyListeners();
@@ -181,7 +182,7 @@ class EleveProvider extends ChangeNotifier {
     try {
       return await _eleveService.getAgenda();
     } catch (e) {
-      _error = e.toString();
+      _error = messageErreur(e);
       return [];
     }
   }
@@ -194,7 +195,7 @@ class EleveProvider extends ChangeNotifier {
     try {
       return await _eleveService.downloadCertificate(anneeId, childId: childId);
     } catch (e) {
-      _error = e.toString();
+      _error = messageErreur(e);
       notifyListeners();
       return null;
     }

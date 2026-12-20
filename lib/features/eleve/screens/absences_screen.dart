@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:gestparc/core/utils/format.dart';
 import 'package:gestparc/features/eleve/providers/eleve_provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -74,7 +75,7 @@ class _AbsencesScreenState extends State<AbsencesScreen> {
           : eleveProvider.error != null
               ? Center(child: Padding(
                   padding: const EdgeInsets.all(20.0),
-                  child: Text('Erreur: ${eleveProvider.error}', textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                  child: Text(eleveProvider.error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
                 ))
               : absences.isEmpty
                   ? _buildEmptyState(theme)
@@ -283,10 +284,8 @@ class _AbsencesScreenState extends State<AbsencesScreen> {
     final color = isJustifiee ? const Color(0xFF10B981) : const Color(0xFFF59E0B);
     final icon = isJustifiee ? Icons.verified_rounded : Icons.warning_rounded;
     final badgeText = isJustifiee ? 'Justifiée' : 'En attente';
-    String dateStr = absence['date_absence'] ?? 'Date inconnue';
-    if (dateStr.contains('T')) {
-      dateStr = dateStr.split('T')[0];
-    }
+    final String jour = dateCourte(absence['date_absence']);
+    final String dateStr = jour.isEmpty ? 'Date inconnue' : jour;
     
     String timeStr = 'Non spécifié';
     if (absence['heure_debut'] != null && absence['heure_fin'] != null) {
