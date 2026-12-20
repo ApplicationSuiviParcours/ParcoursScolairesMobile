@@ -56,15 +56,15 @@ class _NotesScreenState extends State<NotesScreen> {
     // Use stats from API if available, otherwise fallback to local calculation
     double moyenne = stats?['moyenne_generale'] != null 
         ? (stats!['moyenne_generale'] as num).toDouble() 
-        : (notes.isEmpty ? 0 : notes.map((n) => (n['note'] as num).toDouble()).reduce((a, b) => a + b) / notes.length);
+        : (notes.isEmpty ? 0 : notes.map((n) => ((n['note_sur_20'] ?? n['note']) as num).toDouble()).reduce((a, b) => a + b) / notes.length);
     
     double? moyenneClasse = stats?['moyenne_classe'] != null 
         ? (stats!['moyenne_classe'] as num).toDouble() 
         : null;
 
-    double maxNote = notes.isEmpty ? 0 : notes.map((n) => (n['note'] as num).toDouble()).reduce((a, b) => a > b ? a : b);
-    double minNote = notes.isEmpty ? 0 : notes.map((n) => (n['note'] as num).toDouble()).reduce((a, b) => a < b ? a : b);
-    int aSurveiller = notes.where((n) => (n['note'] as num).toDouble() < 10).length;
+    double maxNote = notes.isEmpty ? 0 : notes.map((n) => ((n['note_sur_20'] ?? n['note']) as num).toDouble()).reduce((a, b) => a > b ? a : b);
+    double minNote = notes.isEmpty ? 0 : notes.map((n) => ((n['note_sur_20'] ?? n['note']) as num).toDouble()).reduce((a, b) => a < b ? a : b);
+    int aSurveiller = notes.where((n) => ((n['note_sur_20'] ?? n['note']) as num).toDouble() < 10).length;
 
     double percentage = notes.isEmpty ? 0 : (moyenne / 20) * 100;
 
@@ -171,7 +171,7 @@ class _NotesScreenState extends State<NotesScreen> {
                         delegate: SliverChildBuilderDelegate(
                           (context, index) {
                             final note = notes[index];
-                            final val = (note['note'] as num).toDouble();
+                            final val = ((note['note_sur_20'] ?? note['note']) as num).toDouble();
                             final noteColor = _getNoteColor(val);
                             final appText = note['appreciation'] ?? _getAppreciation(val);
                             final appColor = note['appreciation'] != null ? Colors.grey[600]! : _getAppreciationColor(val);
