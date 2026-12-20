@@ -28,13 +28,14 @@ class EnseignantDashboardScreen extends StatelessWidget {
             Text('Bonjour ${d['enseignant']['prenom']}', style: style.headlineMedium),
             Text('Année ${d['annee']['nom']}', style: style.bodyMedium),
             const SizedBox(height: 16),
-            Row(children: [
+            IntrinsicHeight(
+                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Expanded(child: _chiffre(context, '${stats['total_classes']}', 'Classes')),
               const SizedBox(width: 10),
               Expanded(child: _chiffre(context, '${stats['total_eleves']}', 'Élèves')),
               const SizedBox(width: 10),
               Expanded(child: _chiffre(context, '${stats['absences_du_jour']}', 'Absences du jour')),
-            ]),
+            ])),
             if (sansNote > 0) Avis(sansNote > 1 ? '$sansNote évaluations passées attendent leurs notes.' : 'Une évaluation passée attend ses notes.'),
             const Titre('Que voulez-vous faire ?'),
             _action(context, Icons.how_to_reg_rounded, "Faire l'appel", 'Signaler les absents aux parents', rouge, () => aller('/enseignant/appel')),

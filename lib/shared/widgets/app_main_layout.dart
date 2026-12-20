@@ -109,7 +109,7 @@ class AppMainLayout extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.add, color: Colors.white, size: 28),
+                  child: Icon(item.activeIcon, color: Colors.white, size: 24),
                 ),
               );
             }

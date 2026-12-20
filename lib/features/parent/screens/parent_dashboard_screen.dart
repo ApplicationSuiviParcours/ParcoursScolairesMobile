@@ -23,7 +23,7 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
   @override
   void initState() {
     super.initState();
-    _refreshData();
+    Future.microtask(_refreshData);
   }
 
   Future<void> _refreshData() async {

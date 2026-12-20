@@ -37,7 +37,7 @@ class CoursEnseignantScreen extends StatelessWidget {
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(child: Text('${c['titre']}', style: style.bodyLarge?.copyWith(fontWeight: FontWeight.w600))),
                     const SizedBox(width: 8),
-                    Flexible(child: Etiquette('${c['etat_libelle']}', switch (c['etat']) { 'publie' => vert, 'masque' => rouge, 'programme' => bleu, _ => orange })),
+                    ConstrainedBox(constraints: const BoxConstraints(maxWidth: 140), child: Etiquette('${c['etat_libelle']}', switch (c['etat']) { 'publie' => vert, 'masque' => rouge, 'programme' => bleu, _ => orange })),
                   ]),
                   Text([c['matiere'], (c['classes'] as List).join(', '), if (c['chapitre'] != null) c['chapitre']].join(' · '), style: style.bodyMedium),
                   if (c['etat'] == 'programme') Text('Publication le ${dateCourte(c['publie_le'])}', style: style.bodyMedium),

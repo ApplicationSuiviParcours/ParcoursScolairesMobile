@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:gestparc/core/network/api.dart';
 import 'package:gestparc/core/network/dio_client.dart';
@@ -62,6 +63,9 @@ class MyApp extends StatelessWidget {
     return MaterialApp.router(
       title: 'GEST\'PARC',
       debugShowCheckedModeBanner: false,
+      locale: const Locale('fr'),
+      supportedLocales: const [Locale('fr')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeProvider.themeMode,
