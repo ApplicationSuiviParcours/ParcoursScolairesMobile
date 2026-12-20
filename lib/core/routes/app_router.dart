@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:gestparc/features/auth/providers/auth_provider.dart';
+import 'package:gestparc/features/auth/screens/change_password_screen.dart';
 import 'package:gestparc/features/auth/screens/login_screen.dart';
 import 'package:gestparc/features/eleve/screens/eleve_dashboard_screen.dart';
 import 'package:gestparc/features/eleve/screens/notes_screen.dart';
@@ -33,7 +34,13 @@ class AppRouter {
         return '/login';
       }
 
-      if (authStatus == AuthState.authenticated && isGoingToLogin) {
+      final isChangingPassword = state.matchedLocation == '/change-password';
+
+      if (authStatus == AuthState.authenticated && authProvider.mustChangePassword) {
+        return isChangingPassword ? null : '/change-password';
+      }
+
+      if (authStatus == AuthState.authenticated && (isGoingToLogin || isChangingPassword)) {
         if (authProvider.role == 'eleve') {
           return '/eleve';
         } else if (authProvider.role == 'parent') {
@@ -49,6 +56,11 @@ class AppRouter {
         path: '/login',
         name: 'login',
         builder: (context, state) => const LoginScreen(),
+      ),
+      GoRoute(
+        path: '/change-password',
+        name: 'change_password',
+        builder: (context, state) => const ChangePasswordScreen(),
       ),
       
       // Main App Shell Route

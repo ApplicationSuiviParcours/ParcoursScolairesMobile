@@ -13,7 +13,7 @@ class AuthService {
         ApiConstants.login,
         data: {
           'credential': credential,
-          if (password.isNotEmpty) 'password': password,
+          'password': password,
           'role': role,
           'remember': remember,
         },
@@ -30,6 +30,26 @@ class AuthService {
         throw Exception(data['message'] ?? 'Erreur lors de la connexion');
       }
       throw Exception('Erreur de connexion au serveur (${e.message})');
+    }
+  }
+
+  Future<Map<String, dynamic>> changePassword(String current, String password) async {
+    try {
+      final response = await _dioClient.dio.post(
+        ApiConstants.changePassword,
+        data: {
+          'current_password': current,
+          'password': password,
+          'password_confirmation': password,
+        },
+      );
+      return response.data;
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is Map && data['errors'] is Map) {
+        throw Exception((data['errors'] as Map).values.first[0]);
+      }
+      throw Exception('Impossible de changer le mot de passe. Vérifiez votre connexion.');
     }
   }
 

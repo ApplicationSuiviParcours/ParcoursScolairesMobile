@@ -36,6 +36,7 @@ class ApiConstants {
   static const String login = 'login';
   static const String logout = 'logout';
   static const String user = 'user';
+  static const String changePassword = 'change-password';
 
   // Role specific base endpoints
   static const String elevePrefix = 'eleve';

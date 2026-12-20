@@ -22,6 +22,15 @@ class AuthProvider extends ChangeNotifier {
   String? get role => _role;
   String? get savedMatricule => _savedMatricule;
 
+  /// Vrai tant que l'utilisateur n'a pas remplacé son mot de passe provisoire.
+  bool get mustChangePassword => _user?['must_change_password'] == true;
+
+  Future<void> changePassword(String current, String password) async {
+    final data = await _authService.changePassword(current, password);
+    _user = data['user'];
+    notifyListeners();
+  }
+
   Future<void> _checkAuthStatus() async {
     final token = await _secureStorage.read(key: 'auth_token');
     final savedRole = await _secureStorage.read(key: 'user_role');
@@ -37,6 +46,11 @@ class AuthProvider extends ChangeNotifier {
         _user = userData['user'];
       } catch (e) {
         // Keeping the status as authenticated if network fails but token exists
+        // Sur un 401, DioClient a supprimé le jeton : il faut se reconnecter.
+        if (await _secureStorage.read(key: 'auth_token') == null) {
+          _role = null;
+          _status = AuthState.unauthenticated;
+        }
       }
     } else {
       _status = AuthState.unauthenticated;

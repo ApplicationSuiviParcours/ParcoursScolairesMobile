@@ -14,6 +14,8 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
   final _credentialController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _obscurePassword = true;
   bool _rememberMe = false;
   String? _errorMessage;
 
@@ -30,6 +32,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   void dispose() {
     _credentialController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
@@ -45,7 +48,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       await authProvider.login(
         _credentialController.text.trim(),
-        '', 
+        _passwordController.text,
         role: 'user', 
         remember: _rememberMe,
       );
@@ -161,7 +164,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              'Veuillez saisir votre matricule pour accéder à votre espace.',
+                              'Saisissez votre matricule et votre mot de passe.',
                               style: GoogleFonts.inter(
                                 fontSize: 14,
                                 color: const Color(0xFF64748B),
@@ -201,6 +204,34 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               validator: (value) => 
                                 value == null || value.isEmpty ? 'Matricule requis' : null,
+                            ),
+                            const SizedBox(height: 16),
+
+                            TextFormField(
+                              controller: _passwordController,
+                              obscureText: _obscurePassword,
+                              style: const TextStyle(color: Color(0xFF0F172A)),
+                              decoration: InputDecoration(
+                                labelText: 'Mot de passe',
+                                labelStyle: const TextStyle(color: Color(0xFF64748B)),
+                                prefixIcon: const Icon(Icons.lock_rounded, color: Color(0xFF64748B)),
+                                suffixIcon: IconButton(
+                                  tooltip: _obscurePassword ? 'Afficher' : 'Masquer',
+                                  icon: Icon(
+                                    _obscurePassword ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                                    color: const Color(0xFF64748B),
+                                  ),
+                                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                                ),
+                                helperText: 'Première connexion ? Demandez votre mot de passe à l\'établissement.',
+                                helperMaxLines: 2,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                              ),
+                              validator: (value) =>
+                                value == null || value.isEmpty ? 'Mot de passe requis' : null,
+                              onFieldSubmitted: (_) => _handleLogin(),
                             ),
                             const SizedBox(height: 16),
 
