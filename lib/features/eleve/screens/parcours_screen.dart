@@ -3,9 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:gestparc/features/eleve/providers/eleve_provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
-import 'dart:io';
-import 'package:path_provider/path_provider.dart';
-import 'package:open_filex/open_filex.dart';
+import 'package:gestparc/core/utils/ouvrir_pdf.dart';
 
 class ParcoursScreen extends StatefulWidget {
   final int? childId;
@@ -16,6 +14,21 @@ class ParcoursScreen extends StatefulWidget {
 }
 
 class _ParcoursScreenState extends State<ParcoursScreen> {
+  /// Moyenne de passage de l'école, sur 20.
+  double _seuil = 10;
+
+  String get _cheminParcours => widget.childId != null ? 'parent/eleve/${widget.childId}/parcours' : 'eleve/parcours';
+
+  /// Libellés des périodes de l'école (trimestres ou semestres), d'après la réponse du serveur.
+  List<String> _periodes(List<dynamic> parcours) {
+    for (final item in parcours) {
+      final t = item['trimestres'];
+      if (t is Map && t.isNotEmpty) return t.keys.cast<String>().toList();
+    }
+    return const ['Trimestre 1', 'Trimestre 2', 'Trimestre 3'];
+  }
+
+  static const _couleursPeriodes = [Color(0xFF6366F1), Color(0xFF10B981), Color(0xFFA855F7)];
   @override
   void initState() {
     super.initState();
@@ -36,6 +49,7 @@ class _ParcoursScreenState extends State<ParcoursScreen> {
     final dashboardData = eleveProvider.dashboardData;
     final stats = dashboardData?['statsParcours'];
     final eleve = dashboardData?['eleveParcours'];
+    _seuil = (dashboardData?['seuilParcours'] as num?)?.toDouble() ?? 10;
 
     return Scaffold(
       backgroundColor: bgColor,
@@ -111,6 +125,13 @@ class _ParcoursScreenState extends State<ParcoursScreen> {
         icon: Icon(Icons.arrow_back_ios_new, color: textColor, size: 20),
         onPressed: () => Navigator.of(context).pop(),
       ),
+      actions: [
+        IconButton(
+          tooltip: 'Livret de parcours (PDF)',
+          icon: const Icon(Icons.picture_as_pdf_rounded, color: Colors.white),
+          onPressed: () => ouvrirPdf(context, '$_cheminParcours/livret', 'livret-parcours'),
+        ),
+      ],
       flexibleSpace: FlexibleSpaceBar(
         background: Container(
           decoration: const BoxDecoration(
@@ -204,7 +225,8 @@ class _ParcoursScreenState extends State<ParcoursScreen> {
 
   // ── Graphique d'évolution trimestrielle ────────────────────────────────────
   Widget _buildEvolutionSection(List<dynamic> parcours, bool isDark) {
-    final reversed = parcours.reversed.toList();
+    final reversed = parcours.reversed.where((item) => item['interne'] != false).toList();
+    final periodes = _periodes(parcours);
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -222,18 +244,16 @@ class _ParcoursScreenState extends State<ParcoursScreen> {
             style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w800, color: isDark ? Colors.white : Colors.black87),
           ),
           Text(
-            'Progression par trimestre sur toutes les années',
+            'Progression par période sur toutes les années',
             style: GoogleFonts.inter(fontSize: 11, color: isDark ? Colors.grey.shade400 : Colors.grey.shade500),
           ),
           const SizedBox(height: 16),
           // Légende
-          Row(
+          Wrap(
+            spacing: 12,
+            runSpacing: 4,
             children: [
-              _legendDot('Trimestre 1', const Color(0xFF6366F1), isDark),
-              const SizedBox(width: 12),
-              _legendDot('Trimestre 2', const Color(0xFF10B981), isDark),
-              const SizedBox(width: 12),
-              _legendDot('Trimestre 3', const Color(0xFFA855F7), isDark),
+              for (var i = 0; i < periodes.length; i++) _legendDot(periodes[i], _couleursPeriodes[i % 3], isDark),
             ],
           ),
           const SizedBox(height: 12),
@@ -247,9 +267,6 @@ class _ParcoursScreenState extends State<ParcoursScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: reversed.map<Widget>((item) {
                       final trimestres = (item['trimestres'] as Map?)?.cast<String, dynamic>() ?? {};
-                      final t1 = (trimestres['Trimestre 1']?['moyenne'] as num?)?.toDouble();
-                      final t2 = (trimestres['Trimestre 2']?['moyenne'] as num?)?.toDouble();
-                      final t3 = (trimestres['Trimestre 3']?['moyenne'] as num?)?.toDouble();
                       final nomAnnee = (item['annee_scolaire']?['nom'] as String? ?? '').split('-').last.trim();
                       return Expanded(
                         child: Column(
@@ -259,11 +276,10 @@ class _ParcoursScreenState extends State<ParcoursScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  _buildBar(t1, const Color(0xFF6366F1)),
-                                  const SizedBox(width: 2),
-                                  _buildBar(t2, const Color(0xFF10B981)),
-                                  const SizedBox(width: 2),
-                                  _buildBar(t3, const Color(0xFFA855F7)),
+                                  for (var i = 0; i < periodes.length; i++) ...[
+                                    if (i > 0) const SizedBox(width: 2),
+                                    _buildBar((trimestres[periodes[i]]?['moyenne'] as num?)?.toDouble(), _couleursPeriodes[i % 3]),
+                                  ],
                                 ],
                               ),
                             ),
@@ -284,7 +300,7 @@ class _ParcoursScreenState extends State<ParcoursScreen> {
               children: [
                 Container(width: 20, height: 1.5, color: Colors.grey.shade400),
                 const SizedBox(width: 4),
-                Text("Seuil d'admission : 10/20", style: GoogleFonts.inter(fontSize: 9, color: Colors.grey.shade400)),
+                Text("Moyenne de passage : ${_seuil.toStringAsFixed(_seuil % 1 == 0 ? 0 : 2)}/20", style: GoogleFonts.inter(fontSize: 9, color: Colors.grey.shade400)),
               ],
             ),
           ),
@@ -325,23 +341,39 @@ class _ParcoursScreenState extends State<ParcoursScreen> {
     final trimestres = (item['trimestres'] as Map?)?.cast<String, dynamic>() ?? {};
     final moyenneAnnuelle = (item['moyenne_annuelle'] as num?)?.toDouble();
     final estRedoublant = item['est_redoublant'] == true;
+    final interne = item['interne'] != false;
+    final decision = item['decision'] as String?;
+    final motif = item['decision_motif'] as String?;
+    final cycle = item['cycle'] as String?;
+    final periodes = trimestres.isNotEmpty ? trimestres.keys.toList() : <String>[];
+    final certificat = item['certificat_disponible'] ?? (moyenneAnnuelle != null && moyenneAnnuelle >= _seuil);
 
-    // Décision
-    String? decisionLabel;
-    Color decisionColor = Colors.green;
-    IconData decisionIcon = Icons.check_circle_outline;
-    if (estRedoublant) {
-      decisionLabel = 'Redoublant(e)';
-      decisionColor = Colors.red;
-      decisionIcon = Icons.replay_rounded;
-    } else if (moyenneAnnuelle != null && moyenneAnnuelle >= 10) {
-      decisionLabel = 'Admis(e)';
-      decisionColor = Colors.green;
-      decisionIcon = Icons.check_circle_outline;
-    } else if (moyenneAnnuelle != null) {
-      decisionLabel = 'En attente';
-      decisionColor = Colors.orange;
-      decisionIcon = Icons.hourglass_empty_rounded;
+    // Décision de fin d'année : celle validée par l'école, sinon l'indication du serveur
+    String? decisionLabel = item['decision_libelle'] as String?;
+    Color decisionColor = Colors.grey;
+    IconData decisionIcon = Icons.hourglass_empty_rounded;
+    switch (decision) {
+      case 'admis':
+        decisionColor = Colors.green;
+        decisionIcon = Icons.check_circle_outline;
+      case 'redouble':
+      case 'abandon':
+        decisionColor = Colors.orange;
+        decisionIcon = Icons.replay_rounded;
+      case 'exclu':
+        decisionColor = Colors.red;
+        decisionIcon = Icons.block_rounded;
+      case 'oriente':
+      case 'transfere':
+        decisionColor = Colors.blue;
+        decisionIcon = Icons.alt_route_rounded;
+      default:
+        if (item['en_cours'] == true) {
+          decisionColor = Colors.blue;
+        } else if (decisionLabel == null && moyenneAnnuelle != null) {
+          // Ancien serveur, sans décision
+          decisionLabel = moyenneAnnuelle >= _seuil ? 'Moyenne suffisante' : 'Moyenne insuffisante';
+        }
     }
 
     return Container(
@@ -377,51 +409,68 @@ class _ParcoursScreenState extends State<ParcoursScreen> {
                         style: GoogleFonts.inter(fontWeight: FontWeight.w800, fontSize: 16, color: isDark ? Colors.white : Colors.black87),
                       ),
                       Text(
-                        classe?['nom'] ?? 'Classe Inconnue',
+                        [classe?['nom'] ?? 'Classe inconnue', if (cycle != null) cycle, if (estRedoublant) 'redoublant(e)'].join(' · '),
                         style: GoogleFonts.inter(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 13, fontWeight: FontWeight.w500),
                       ),
+                      if (!interne)
+                        Text(
+                          'Autre établissement : ${item['ecole'] ?? ''}${item['ville'] != null ? ', ${item['ville']}' : ''}',
+                          style: GoogleFonts.inter(color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontSize: 12, fontStyle: FontStyle.italic),
+                        ),
                     ],
                   ),
                 ),
-                // Badge décision
-                if (decisionLabel != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: decisionColor.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: decisionColor.withValues(alpha: 0.3)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(decisionIcon, color: decisionColor, size: 12),
-                        const SizedBox(width: 4),
-                        Text(decisionLabel, style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700, color: decisionColor)),
-                      ],
-                    ),
+              ],
+            ),
+          ),
+          // Décision de fin d'année, sur sa propre ligne (libellés longs sur petit écran)
+          if (decisionLabel != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: decisionColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: decisionColor.withValues(alpha: 0.3)),
                   ),
-              ],
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(decisionIcon, color: decisionColor, size: 12),
+                      const SizedBox(width: 4),
+                      Flexible(child: Text(decisionLabel, style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: decisionColor))),
+                    ],
+                  ),
+                ),
+              ),
             ),
-          ),
-          // Grille Trimestre 1 / Trimestre 2 / Trimestre 3
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            child: Row(
-              children: [
-                _buildTrimCard('Trimestre 1', trimestres['Trimestre 1'], const Color(0xFF6366F1), isDark),
-                const SizedBox(width: 8),
-                _buildTrimCard('Trimestre 2', trimestres['Trimestre 2'], const Color(0xFF10B981), isDark),
-                const SizedBox(width: 8),
-                _buildTrimCard('Trimestre 3', trimestres['Trimestre 3'], const Color(0xFFA855F7), isDark),
-              ],
+          if (motif != null && motif.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Text(motif, style: GoogleFonts.inter(fontSize: 12, fontStyle: FontStyle.italic, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600)),
             ),
-          ),
+          // Une case par période de l'école
+          if (periodes.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              child: Row(
+                children: [
+                  for (var i = 0; i < periodes.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    _buildTrimCard(periodes[i], trimestres[periodes[i]], _couleursPeriodes[i % 3], isDark),
+                  ],
+                ],
+              ),
+            ),
           // Moyenne annuelle
           if (moyenneAnnuelle != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Row(
+              child: Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text('Moyenne annuelle : ', style: GoogleFonts.inter(fontSize: 12, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontWeight: FontWeight.w500)),
                   Text(
@@ -429,26 +478,27 @@ class _ParcoursScreenState extends State<ParcoursScreen> {
                     style: GoogleFonts.inter(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: moyenneAnnuelle >= 10 ? Colors.green[600] : Colors.red[400],
+                      color: moyenneAnnuelle >= _seuil ? Colors.green[600] : Colors.red[400],
                     ),
                   ),
                 ],
               ),
             ),
-          const Divider(height: 1),
+          if (interne) const Divider(height: 1),
           // Boutons d'action
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildActionButton(context, 'Notes', Icons.assignment_rounded, const Color(0xFF6366F1), () => _navigateToNotes(context, anneeId), isDark),
-                _buildActionButton(context, 'Absences', Icons.event_busy_rounded, const Color(0xFFF43F5E), () => _navigateToAbsences(context, anneeId), isDark),
-                _buildActionButton(context, 'Bulletins', Icons.folder_shared_rounded, const Color(0xFFF59E0B), () => _navigateToBulletins(context, anneeId), isDark),
-              ],
+          if (interne)
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _buildActionButton(context, 'Notes', Icons.assignment_rounded, const Color(0xFF6366F1), () => _navigateToNotes(context, anneeId), isDark),
+                  _buildActionButton(context, 'Absences', Icons.event_busy_rounded, const Color(0xFFF43F5E), () => _navigateToAbsences(context, anneeId), isDark),
+                  _buildActionButton(context, 'Bulletins', Icons.folder_shared_rounded, const Color(0xFFF59E0B), () => _navigateToBulletins(context, anneeId), isDark),
+                ],
+              ),
             ),
-          ),
-          if (moyenneAnnuelle != null && moyenneAnnuelle >= 10)
+          if (certificat == true && anneeId != null)
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
               child: SizedBox(
@@ -478,7 +528,7 @@ class _ParcoursScreenState extends State<ParcoursScreen> {
                       ),
                       padding: const EdgeInsets.symmetric(vertical: 12),
                     ),
-                    onPressed: () => _downloadCertificate(context, anneeId),
+                    onPressed: () => ouvrirPdf(context, '$_cheminParcours/$anneeId/certificat', 'certificat-reussite-${annee?['nom'] ?? anneeId}'),
                     icon: const Icon(Icons.school_rounded, color: Colors.white, size: 20),
                     label: Text(
                       'CERTIFICAT DE RÉUSSITE',
@@ -518,8 +568,7 @@ class _ParcoursScreenState extends State<ParcoursScreen> {
               moyenne != null ? moyenne.toStringAsFixed(2) : '—',
               style: GoogleFonts.poppins(fontSize: 16, fontWeight: FontWeight.w900, color: moyenne != null ? color : Colors.grey.shade300),
             ),
-            if (rang != null)
-              Text('Rang $rang', style: GoogleFonts.inter(fontSize: 8, color: color.withValues(alpha: 0.7), fontWeight: FontWeight.w600)),
+            if (rang != null) Text('Rang $rang', style: GoogleFonts.inter(fontSize: 8, color: color.withValues(alpha: 0.7), fontWeight: FontWeight.w600)),
           ],
         ),
       ),
@@ -568,67 +617,6 @@ class _ParcoursScreenState extends State<ParcoursScreen> {
       context.push('/parent/enfant/${widget.childId}/bulletins?annee_scolaire_id=$anneeId');
     } else {
       context.push('/eleve/bulletins?annee_scolaire_id=$anneeId');
-    }
-  }
-
-  Future<void> _downloadCertificate(BuildContext context, int? anneeId) async {
-    if (anneeId == null) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Génération du Certificat de Réussite en cours...'),
-        backgroundColor: Color(0xFFF59E0B),
-      ),
-    );
-
-    try {
-      final provider = context.read<EleveProvider>();
-      final bytes = await provider.downloadCertificate(anneeId, childId: widget.childId);
-
-      if (bytes == null || bytes.isEmpty) {
-        if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('❌ Échec du téléchargement du certificat.'),
-            backgroundColor: Colors.red,
-          ),
-        );
-        return;
-      }
-
-      // Save file locally
-      final tempDir = await getTemporaryDirectory();
-      final filePath = '${tempDir.path}/certificat_reussite_$anneeId.pdf';
-      final file = File(filePath);
-      await file.writeAsBytes(bytes);
-
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('🎓 Certificat généré ! Clique pour l\'ouvrir.'),
-          backgroundColor: Colors.green,
-          duration: const Duration(seconds: 5),
-          action: SnackBarAction(
-            label: 'OUVRIR',
-            textColor: Colors.white,
-            onPressed: () {
-              OpenFilex.open(filePath);
-            },
-          ),
-        ),
-      );
-
-      // Automatically try to open the file
-      await OpenFilex.open(filePath);
-
-    } catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('❌ Une erreur est survenue: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
     }
   }
 

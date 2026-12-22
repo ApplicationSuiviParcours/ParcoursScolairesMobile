@@ -138,8 +138,9 @@ class EleveProvider extends ChangeNotifier {
         // On peut aussi stocker les stats du parcours dans le dashboardData ou un autre état
         _dashboardData = {
           ...?_dashboardData,
-          'statsParcours': data['statsParcours'],
-          'eleveParcours': data['eleve']
+          'statsParcours': data['stats'] ?? data['statsParcours'],
+          'eleveParcours': data['eleve'],
+          'seuilParcours': data['seuil'] ?? 10
         };
       } else {
         _parcours = [];
