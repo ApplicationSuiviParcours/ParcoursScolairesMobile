@@ -20,6 +20,10 @@ class EleveProvider extends ChangeNotifier {
   List<dynamic> get notes => _notes;
   List<dynamic> get absences => _absences;
   List<dynamic> get bulletins => _bulletins;
+
+  /// Message de l'école quand des bulletins sont cachés pour frais en retard.
+  String? _blocageBulletins;
+  String? get blocageBulletins => _blocageBulletins;
   List<dynamic> get parcours => _parcours;
   String? get error => _error;
 
@@ -111,6 +115,7 @@ class EleveProvider extends ChangeNotifier {
 
     try {
       final data = await _eleveService.getBulletins(childId: childId, anneeScolaireId: anneeScolaireId);
+      _blocageBulletins = data is Map ? data['blocage'] as String? : null;
       if (data is List) {
         _bulletins = data;
       } else if (data is Map) {

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
+import 'package:gestparc/core/utils/format.dart';
 import 'package:gestparc/features/notifications/providers/notification_provider.dart';
 
 class NotificationScreen extends StatefulWidget {
@@ -123,7 +125,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'Il y a un moment', // TODO: Format date
+                            dateCourte(notification['created_at']),
                             style: const TextStyle(color: Colors.black38, fontSize: 12),
                           ),
                         ],
@@ -136,7 +138,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
                         if (!isRead) {
                           notificationProvider.markAsRead(notification['id']);
                         }
-                        // TODO: Navigate to link if present
+                        // Le serveur envoie le chemin de l'écran concerné (ex. /parent/enfant/3/bulletins)
+                        final lien = notification['link'];
+                        if (lien is String && lien.startsWith('/') && !lien.startsWith('//')) {
+                          context.push(lien);
+                        }
                       },
                     );
                   },

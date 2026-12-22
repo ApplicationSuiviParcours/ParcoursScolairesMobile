@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:gestparc/features/auth/providers/auth_provider.dart';
-import 'package:gestparc/core/theme/app_theme.dart';
+import 'package:gestparc/core/network/api.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -59,6 +59,67 @@ class _LoginScreenState extends State<LoginScreen> {
         });
       }
     }
+  }
+
+  /// Envoie le lien de réinitialisation à l'adresse e-mail du compte.
+  Future<void> _motDePasseOublie() async {
+    final email = TextEditingController();
+    final api = context.read<Api>();
+    String? message;
+    String? erreur;
+    var envoi = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogue) => StatefulBuilder(
+        builder: (dialogue, majEtat) => AlertDialog(
+          title: const Text('Mot de passe oublié'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (message != null)
+                  Text(message!)
+                else ...[
+                  const Text("Indiquez l'adresse e-mail de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe."),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: email,
+                    keyboardType: TextInputType.emailAddress,
+                    autofocus: true,
+                    decoration: InputDecoration(labelText: 'Adresse e-mail', errorText: erreur, border: const OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text("Pas d'adresse e-mail ? Demandez un nouveau mot de passe à votre établissement.", style: TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(dialogue).pop(), child: Text(message != null ? 'Fermer' : 'Annuler')),
+            if (message == null)
+              FilledButton(
+                onPressed: envoi
+                    ? null
+                    : () async {
+                        majEtat(() { envoi = true; erreur = null; });
+                        try {
+                          final r = await api.post('mot-de-passe-oublie', {'email': email.text.trim()});
+                          majEtat(() => message = r['message'] as String? ?? 'Demande envoyée.');
+                        } on ApiException catch (e) {
+                          majEtat(() => erreur = e.message);
+                        } finally {
+                          majEtat(() => envoi = false);
+                        }
+                      },
+                child: const Text('Envoyer'),
+              ),
+          ],
+        ),
+      ),
+    );
+    email.dispose();
   }
 
   @override
@@ -243,11 +304,20 @@ class _LoginScreenState extends State<LoginScreen> {
                                   activeColor: theme.colorScheme.primary,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
                                 ),
-                                Text(
-                                  'Se souvenir de moi',
-                                  style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF64748B)),
+                                Flexible(
+                                  child: Text(
+                                    'Se souvenir de moi',
+                                    style: GoogleFonts.inter(fontSize: 14, color: const Color(0xFF64748B)),
+                                  ),
                                 ),
                               ],
+                            ),
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: _motDePasseOublie,
+                                child: Text('Mot de passe oublié ?', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600)),
+                              ),
                             ),
                             const SizedBox(height: 32),
 
