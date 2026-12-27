@@ -111,6 +111,19 @@ class AppDrawer extends StatelessWidget {
           ),
           
           _buildLogoutBtn(context, authProvider),
+          const SizedBox(height: 16),
+          // Signature : emblème et nom de GEST'PARC
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Image.asset('assets/images/logo_embleme.png', width: 28, height: 28),
+              const SizedBox(width: 8),
+              Text(
+                'GEST’PARC',
+                style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w700, color: theme.textTheme.bodyLarge?.color),
+              ),
+            ],
+          ),
           const SizedBox(height: 24),
         ],
       ),

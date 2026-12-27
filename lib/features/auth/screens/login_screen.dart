@@ -155,29 +155,30 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     const SizedBox(height: 60), // Space above logo
                     // Logo and Branding
+                    // Emblème du logo GEST'PARC, détouré, sur un disque blanc pour rester lisible sur le dégradé
                     Container(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(30),
+                        shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.1),
+                            color: Colors.black.withOpacity(0.12),
                             blurRadius: 30,
                             offset: const Offset(0, 15),
                           ),
                         ],
                       ),
                       child: Image.asset(
-                        'assets/images/logo.png',
-                        height: 90,
-                        width: 90,
+                        'assets/images/logo_embleme.png',
+                        height: 100,
+                        width: 100,
                         fit: BoxFit.contain,
                       ),
                     ),
                     const SizedBox(height: 24),
                     Text(
-                      'GEST\'PARC',
+                      'GEST’PARC',
                       style: GoogleFonts.poppins(
                         fontSize: 32,
                         fontWeight: FontWeight.w900,
