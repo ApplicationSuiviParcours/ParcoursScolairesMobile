@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:gestparc/core/network/api.dart';
 import 'package:gestparc/shared/widgets/accueil.dart';
 import 'package:gestparc/shared/widgets/page_chargee.dart';
+import 'package:gestparc/shared/widgets/tableau_de_bord.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -14,8 +15,6 @@ class EnseignantDashboardScreen extends StatelessWidget {
         menu: const Row(mainAxisSize: MainAxisSize.min, children: [BoutonNotifications(), BoutonProfil()]),
         charger: () => context.read<Api>().get('enseignant/dashboard'),
         contenu: (context, d, recharger) {
-          final style = Theme.of(context).textTheme;
-          final affectations = d['assignments'] as List;
           final stats = d['stats'] as Map;
           final sansNote = stats['evaluations_sans_note'] as int;
 
@@ -36,31 +35,15 @@ class EnseignantDashboardScreen extends StatelessWidget {
             ])),
             const SizedBox(height: 12),
             if (sansNote > 0) Avis(sansNote > 1 ? '$sansNote évaluations passées attendent leurs notes.' : 'Une évaluation passée attend ses notes.'),
-            const Titre('Que voulez-vous faire ?'),
-            Groupe([
-              Raccourci(icone: Icons.how_to_reg_rounded, titre: "Faire l'appel", detail: 'Signaler les absents aux parents', onTap: () => aller('/enseignant/appel')),
-              Raccourci(icone: Icons.assignment_rounded, titre: 'Évaluations et notes', detail: 'Créer une évaluation, saisir les notes', onTap: () => aller('/enseignant/evaluations')),
-              Raccourci(icone: Icons.menu_book_rounded, titre: 'Mes cours', detail: 'Déposer un PDF pour vos classes', onTap: () => aller('/enseignant/cours')),
+            const Titre('Tableau de bord'),
+            Grille(colonnes: 3, [
+              Tuile(icone: Icons.how_to_reg_outlined, texte: "Faire l'appel", route: '/enseignant/appel', onTap: () => aller('/enseignant/appel')),
+              Tuile(icone: Icons.assignment_outlined, texte: 'Évaluations et notes', route: '/enseignant/evaluations', onTap: () => aller('/enseignant/evaluations')),
+              Tuile(icone: Icons.menu_book_outlined, texte: 'Mes cours', route: '/enseignant/cours', onTap: () => aller('/enseignant/cours')),
+              const Tuile(icone: Icons.calendar_view_week_outlined, texte: 'Emploi du temps', route: '/enseignant/emploi'),
+              const Tuile(icone: Icons.school_outlined, texte: 'Mes classes', route: '/enseignant/classes'),
+              Tuile(icone: Icons.event_busy_outlined, texte: 'Absences signalées', route: '/enseignant/absences', onTap: () => aller('/enseignant/absences')),
             ]),
-            const Titre('Mes classes'),
-            if (affectations.isEmpty)
-              const Carte(child: Vide(Icons.school_outlined, 'Aucune classe ne vous est confiée cette année.', detail: "Contactez l'administration de l'école."))
-            else
-              Groupe([
-                for (final a in affectations)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    child: Row(children: [
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('${a['classe_nom']}', style: style.titleSmall),
-                          Text('${a['matiere_nom']}', style: style.bodySmall),
-                        ]),
-                      ),
-                      Etiquette('${a['nb_eleves']} élève${a['nb_eleves'] > 1 ? 's' : ''}'),
-                    ]),
-                  ),
-              ]),
           ];
         },
       );

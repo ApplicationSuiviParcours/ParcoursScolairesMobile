@@ -25,16 +25,7 @@ class AppMainLayout extends StatelessWidget {
     const compte = NavItem(icon: Icons.person_outline_rounded, activeIcon: Icons.person_rounded, label: 'Compte', route: '/profile');
     final accueil = NavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Accueil', route: base);
 
-    return switch (role) {
-      'enseignant' => [
-          accueil,
-          NavItem(icon: Icons.how_to_reg_outlined, activeIcon: Icons.how_to_reg_rounded, label: 'Appel', route: '$base/appel'),
-          NavItem(icon: Icons.assignment_outlined, activeIcon: Icons.assignment_rounded, label: 'Notes', route: '$base/evaluations'),
-          notifications,
-          compte,
-        ],
-      _ => [accueil, notifications, compte],
-    };
+    return [accueil, notifications, compte];
   }
 
   @override

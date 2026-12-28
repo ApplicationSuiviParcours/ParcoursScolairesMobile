@@ -4,9 +4,11 @@ import 'package:gestparc/shared/widgets/page_chargee.dart';
 import 'package:provider/provider.dart';
 
 /// Emploi du temps de la semaine, un onglet par jour (celui d'aujourd'hui s'ouvre d'abord).
+/// Pour l'enseignant, chaque cours indique la classe au lieu du professeur.
 class EmploiScreen extends StatefulWidget {
   final int? childId;
-  const EmploiScreen({super.key, this.childId});
+  final bool enseignant;
+  const EmploiScreen({super.key, this.childId, this.enseignant = false});
 
   @override
   State<EmploiScreen> createState() => _EmploiScreenState();
@@ -23,7 +25,7 @@ class _EmploiScreenState extends State<EmploiScreen> {
 
   Future<void> _charger() async {
     if (!mounted) return;
-    await context.read<EleveProvider>().loadEmploi(childId: widget.childId);
+    await context.read<EleveProvider>().loadEmploi(childId: widget.childId, enseignant: widget.enseignant);
   }
 
   static String _heure(Object? h) {
@@ -87,7 +89,9 @@ class _EmploiScreenState extends State<EmploiScreen> {
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Text('${c['matiere']?['nom'] ?? 'Matière'}', style: theme.textTheme.titleSmall),
-                        if (c['enseignant'] != null)
+                        if (widget.enseignant && c['classe'] != null)
+                          Text('${c['classe']['nom_complet'] ?? c['classe']['nom'] ?? ''}', style: theme.textTheme.bodySmall)
+                        else if (c['enseignant'] != null)
                           Text('${c['enseignant']['nom_complet'] ?? '${c['enseignant']['prenom'] ?? ''} ${c['enseignant']['nom'] ?? ''}'.trim()}', style: theme.textTheme.bodySmall),
                       ]),
                     ),

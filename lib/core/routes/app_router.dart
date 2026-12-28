@@ -12,6 +12,7 @@ import 'package:gestparc/features/eleve/screens/parcours_screen.dart';
 import 'package:gestparc/features/eleve/screens/scolarite_screens.dart';
 import 'package:gestparc/features/cours/cours_screen.dart';
 import 'package:gestparc/features/enseignant/appel_screen.dart';
+import 'package:gestparc/features/enseignant/classes_screen.dart';
 import 'package:gestparc/features/enseignant/cours_enseignant_screen.dart';
 import 'package:gestparc/features/enseignant/enseignant_dashboard_screen.dart';
 import 'package:gestparc/features/enseignant/evaluation_form_screen.dart';
@@ -24,7 +25,6 @@ import 'package:gestparc/features/parent/screens/enfant_detail_screen.dart';
 import 'package:gestparc/features/notifications/screens/notification_screen.dart';
 import 'package:gestparc/shared/screens/profile_screen.dart';
 import 'package:gestparc/shared/widgets/app_main_layout.dart';
-import 'package:flutter/material.dart';
 
 class AppRouter {
   final AuthProvider authProvider;
@@ -237,6 +237,20 @@ class AppRouter {
             builder: (context, state) => const EnseignantDashboardScreen(),
             routes: [
               GoRoute(path: 'appel', name: 'enseignant_appel', builder: (context, state) => const AppelScreen()),
+              GoRoute(path: 'emploi', name: 'enseignant_emploi', builder: (context, state) => const EmploiScreen(enseignant: true)),
+              GoRoute(path: 'absences', name: 'enseignant_absences', builder: (context, state) => const AbsencesSignaleesScreen()),
+              GoRoute(
+                path: 'classes',
+                name: 'enseignant_classes',
+                builder: (context, state) => const MesClassesScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    name: 'enseignant_classe_eleves',
+                    builder: (context, state) => ElevesClasseScreen(classeId: int.parse(state.pathParameters['id']!), nom: state.uri.queryParameters['nom']),
+                  ),
+                ],
+              ),
               GoRoute(
                 path: 'evaluations',
                 name: 'enseignant_evaluations',
