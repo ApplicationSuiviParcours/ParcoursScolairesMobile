@@ -112,12 +112,4 @@ class EleveService {
     }
   }
 
-  Future<List<dynamic>> getAgenda() async {
-    try {
-      final response = await dioClient.dio.get('eleve/agenda');
-      return response.data['data'] ?? [];
-    } catch (e) {
-      throw ApiException(messageErreur(e));
-    }
-  }
 }

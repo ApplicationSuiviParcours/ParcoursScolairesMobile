@@ -1,221 +1,87 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:gestparc/core/theme/theme_provider.dart';
+import 'package:gestparc/core/utils/format.dart';
 import 'package:gestparc/features/auth/providers/auth_provider.dart';
-import 'package:gestparc/core/utils/image_utils.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:gestparc/features/etablissement/etablissement_provider.dart';
+import 'package:gestparc/shared/widgets/accueil.dart';
+import 'package:gestparc/shared/widgets/page_chargee.dart';
+import 'package:provider/provider.dart';
 
+/// « Mon compte » : identité, coordonnées, scolarité, mode sombre et déconnexion.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
+  static const _roles = {'eleve': 'Élève', 'parent': 'Parent', 'enseignant': 'Enseignant'};
+
   @override
   Widget build(BuildContext context) {
-    final authProvider = context.watch<AuthProvider>();
-    final user = authProvider.user;
-    final role = authProvider.role ?? 'Utilisateur';
-    final photoUrl = ImageUtils.getAbsoluteUrl(user?['photo_url'] ?? user?['profile']?['photo']);
+    final auth = context.watch<AuthProvider>();
     final theme = Theme.of(context);
-    final color = _getRoleColor(role);
+    final themeProvider = context.watch<ThemeProvider>();
+    final ecole = context.watch<EtablissementProvider>();
+    final user = auth.user;
+    final profil = (user?['profile'] as Map?) ?? const {};
+    final role = auth.role ?? '';
+    String texte(Object? v) => v == null || '$v'.trim().isEmpty || '$v' == 'null' ? 'Non renseigné' : '$v';
 
     return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        title: const Text('Mon Profil', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-      ),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            // Header with Background and Photo
-            Stack(
-              alignment: Alignment.center,
-              children: [
-                Container(
-                  height: 250,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [color, color.withOpacity(0.8)],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  bottom: -60,
-                  child: Container(
-                    padding: const EdgeInsets.all(5),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, 10)),
-                        ],
-                      ),
-                      child: CircleAvatar(
-                        radius: 65,
-                        backgroundColor: Colors.grey[200],
-                        backgroundImage: photoUrl.isNotEmpty ? NetworkImage(photoUrl) : null,
-                        child: photoUrl.isEmpty 
-                            ? Icon(Icons.person_rounded, size: 65, color: color.withOpacity(0.5)) 
-                            : null,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            
-            const SizedBox(height: 70),
-            
-            // Name and Role
-            Column(
-              children: [
-                Text(
-                  user?['name'] ?? 'Nom Inconnu',
-                  style: GoogleFonts.poppins(fontSize: 26, fontWeight: FontWeight.w900),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    _getRoleLabel(role).toUpperCase(),
-                    style: GoogleFonts.inter(
-                      color: color, 
-                      fontWeight: FontWeight.w900, 
-                      fontSize: 11,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            
-            const SizedBox(height: 32),
-            
-            // Info Cards
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(
-                children: [
-                  _buildProfileCard(
-                    theme,
-                    'Informations Personnelles',
-                    [
-                      _buildInfoRow(theme, Icons.email_outlined, 'Email', user?['email'] ?? 'Non renseigné'),
-                      _buildInfoRow(theme, Icons.phone_iphone_rounded, 'Téléphone', user?['profile']?['telephone'] ?? 'Non renseigné'),
-                      _buildInfoRow(theme, Icons.location_on_outlined, 'Adresse', user?['profile']?['adresse'] ?? 'Non renseignée'),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  _buildProfileCard(
-                    theme,
-                    'Statut Académique',
-                    [
-                      _buildInfoRow(theme, Icons.badge_outlined, 'Matricule', user?['profile']?['matricule'] ?? 'N/A'),
-                      if (role == 'eleve')
-                        _buildInfoRow(theme, Icons.school_outlined, 'Classe', user?['profile']?['classe_actuelle']?['nom_complet'] ?? 'N/A'),
-                    ],
-                  ),
-                ],
+      appBar: AppBar(title: const Text('Mon compte')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          Carte(
+            child: Row(children: [
+              Avatar.utilisateur(user, rayon: 30),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('${profil['nom_complet'] ?? user?['name'] ?? ''}', style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 6, runSpacing: 6, children: [
+                    Etiquette(_roles[role] ?? role),
+                    if (ecole.nom != null) Etiquette(ecole.nom!, gris),
+                  ]),
+                ]),
               ),
-            ),
-            
-            const SizedBox(height: 20),
+            ]),
+          ),
+          const Titre('Coordonnées'),
+          Groupe([
+            Info('E-mail', texte(user?['email'] ?? profil['email'])),
+            Info('Téléphone', texte(profil['telephone'])),
+            Info('Adresse', texte(profil['adresse'])),
+          ]),
+          if (role == 'eleve' || profil['matricule'] != null) ...[
+            const Titre('Scolarité'),
+            Groupe([
+              if (profil['matricule'] != null) Info('Matricule', texte(profil['matricule'])),
+              if (role == 'eleve') Info('Classe', texte(profil['classe_actuelle']?['nom_complet'] ?? profil['classe_actuelle']?['nom'])),
+              if (profil['date_naissance'] != null) Info('Date de naissance', dateCourte(profil['date_naissance'])),
+            ]),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProfileCard(ThemeData theme, String title, List<Widget> children) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: theme.cardTheme.color,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 20, offset: const Offset(0, 10)),
-        ],
-        border: Border.all(color: Colors.grey.withOpacity(0.05)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: GoogleFonts.inter(
-              fontSize: 12, 
-              fontWeight: FontWeight.w900, 
-              color: theme.colorScheme.primary,
-              letterSpacing: 1,
+          const Titre('Préférences'),
+          Groupe([
+            SwitchListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+              title: Text('Mode sombre', style: theme.textTheme.titleSmall),
+              subtitle: Text('Plus reposant le soir', style: theme.textTheme.bodySmall),
+              value: themeProvider.isDarkMode,
+              onChanged: (_) => themeProvider.toggleTheme(),
             ),
-          ),
-          const SizedBox(height: 24),
-          ...children,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(ThemeData theme, IconData icon, String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withOpacity(0.05),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Icon(icon, color: theme.colorScheme.primary, size: 20),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: GoogleFonts.inter(color: Colors.grey[500], fontSize: 12, fontWeight: FontWeight.w600)),
-                const SizedBox(height: 2),
-                Text(value, style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700)),
-              ],
-            ),
+          ]),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(foregroundColor: theme.colorScheme.error, side: BorderSide(color: theme.colorScheme.error.withValues(alpha: 0.4))),
+            onPressed: () async {
+              if (await confirmer(context, 'Se déconnecter ?', 'Vous devrez saisir à nouveau votre identifiant et votre mot de passe.', 'Se déconnecter')) {
+                auth.logout();
+              }
+            },
+            icon: const Icon(Icons.logout_rounded, size: 20),
+            label: const Text('Se déconnecter'),
           ),
         ],
       ),
     );
-  }
-
-  String _getRoleLabel(String role) {
-    switch (role.toLowerCase()) {
-      case 'eleve': return 'Compte Élève';
-      case 'parent': return 'Compte Parent';
-      case 'enseignant': return 'Compte Enseignant';
-      case 'administrateur': return 'Compte Admin';
-      default: return role;
-    }
-  }
-
-  Color _getRoleColor(String role) {
-    switch (role.toLowerCase()) {
-      case 'eleve': return const Color(0xFF6366F1);
-      case 'parent': return const Color(0xFF10B981);
-      case 'enseignant': return const Color(0xFF0EA5E9);
-      default: return const Color(0xFF6366F1);
-    }
   }
 }
-

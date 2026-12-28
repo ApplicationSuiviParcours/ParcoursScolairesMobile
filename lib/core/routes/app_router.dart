@@ -22,7 +22,6 @@ import 'package:gestparc/features/parent/screens/enfant_detail_screen.dart';
 
 import 'package:gestparc/features/notifications/screens/notification_screen.dart';
 import 'package:gestparc/shared/screens/profile_screen.dart';
-import 'package:gestparc/shared/screens/settings_screen.dart';
 import 'package:gestparc/shared/widgets/app_main_layout.dart';
 import 'package:flutter/material.dart';
 
@@ -144,7 +143,7 @@ class AppRouter {
               GoRoute(
                 path: 'enfant/:id',
                 name: 'enfant_detail',
-                builder: (context, state) => const EnfantDetailScreen(),
+                builder: (context, state) => EnfantDetailScreen(enfantId: int.tryParse(state.pathParameters['id'] ?? '')),
                 routes: [
                   GoRoute(
                     path: 'parcours',
@@ -266,12 +265,6 @@ class AppRouter {
             builder: (context, state) => const ProfileScreen(),
           ),
         ],
-      ),
-
-      GoRoute(
-        path: '/settings',
-        name: 'settings',
-        builder: (context, state) => const SettingsScreen(),
       ),
     ],
   );

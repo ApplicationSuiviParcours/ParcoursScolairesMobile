@@ -75,7 +75,7 @@ class _EvaluationsScreenState extends State<EvaluationsScreen> {
         Text('${e['classe']?['nom'] ?? ''}, ${e['matiere']?['nom'] ?? ''}', style: style.bodyMedium),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-          Etiquette(notes > 0 ? '$notes note${notes > 1 ? 's' : ''}' : (passee ? 'Notes à saisir' : 'À venir'), notes > 0 ? vert : (passee ? orange : bleu)),
+          Etiquette(notes > 0 ? '$notes note${notes > 1 ? 's' : ''}' : (passee ? 'Notes à saisir' : 'À venir'), notes > 0 ? vert : (passee ? orange : null)),
           Text('${dateCourte(e['date_evaluation'])} · sur ${note(e['bareme'])} · coef. ${note(e['coefficient'])}', style: style.bodyMedium),
         ]),
       ]),

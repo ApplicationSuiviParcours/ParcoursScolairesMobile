@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:gestparc/features/eleve/providers/eleve_provider.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:gestparc/shared/widgets/page_chargee.dart';
+import 'package:provider/provider.dart';
 
+/// Emploi du temps de la semaine, un onglet par jour (celui d'aujourd'hui s'ouvre d'abord).
 class EmploiScreen extends StatefulWidget {
   final int? childId;
   const EmploiScreen({super.key, this.childId});
@@ -11,221 +12,91 @@ class EmploiScreen extends StatefulWidget {
   State<EmploiScreen> createState() => _EmploiScreenState();
 }
 
-class _EmploiScreenState extends State<EmploiScreen> with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-  final List<String> _jours = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+class _EmploiScreenState extends State<EmploiScreen> {
+  static const _jours = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 5, vsync: this);
-    Future.microtask(() {
-      if (!mounted) return;
-      context.read<EleveProvider>().loadEmploi(childId: widget.childId);
-    });
+    Future.microtask(_charger);
   }
 
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
+  Future<void> _charger() async {
+    if (!mounted) return;
+    await context.read<EleveProvider>().loadEmploi(childId: widget.childId);
+  }
+
+  static String _heure(Object? h) {
+    final t = '${h ?? ''}';
+    return t.length >= 5 ? t.substring(0, 5) : t;
   }
 
   @override
   Widget build(BuildContext context) {
-    final eleveProvider = context.watch<EleveProvider>();
-    final allEmploi = eleveProvider.dashboardData?['emploi'] as List? ?? [];
-    final theme = Theme.of(context);
+    final provider = context.watch<EleveProvider>();
+    final cours = [...(provider.dashboardData?['emploi'] as List? ?? const [])]..sort((a, b) => _heure(a['heure_debut']).compareTo(_heure(b['heure_debut'])));
+    // Le samedi n'apparaît que si l'école y donne cours.
+    final nbJours = cours.any((c) => c['jour'] == 6) ? 6 : 5;
+    final aujourdhui = DateTime.now().weekday;
+    final ouvert = aujourdhui <= nbJours ? aujourdhui - 1 : 0;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Emploi du Temps'),
-        bottom: TabBar(
-          controller: _tabController,
-          isScrollable: true,
-          labelStyle: GoogleFonts.poppins(fontWeight: FontWeight.w800, fontSize: 14),
-          unselectedLabelStyle: GoogleFonts.poppins(fontWeight: FontWeight.w600, fontSize: 14),
-          indicatorColor: theme.colorScheme.primary,
-          indicatorWeight: 4,
-          indicatorPadding: const EdgeInsets.symmetric(horizontal: 16),
-          tabs: _jours.map((j) => Tab(text: j)).toList(),
+    return DefaultTabController(
+      length: nbJours,
+      initialIndex: ouvert,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Emploi du temps'),
+          bottom: TabBar(isScrollable: true, tabAlignment: TabAlignment.start, tabs: [for (var i = 0; i < nbJours; i++) Tab(text: _jours[i])]),
         ),
+        body: provider.isLoading && cours.isEmpty
+            ? const Center(child: CircularProgressIndicator())
+            : provider.error != null && cours.isEmpty
+                ? Vide(Icons.cloud_off_rounded, provider.error!)
+                : TabBarView(children: [
+                    for (var i = 0; i < nbJours; i++) _jour(context, i + 1, cours.where((c) => c['jour'] == i + 1).toList()),
+                  ]),
       ),
-      body: eleveProvider.isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : eleveProvider.error != null
-              ? Center(child: Padding(
-                  padding: const EdgeInsets.all(20.0),
-                  child: Text(eleveProvider.error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
-                ))
-              : TabBarView(
-              controller: _tabController,
-              children: List.generate(5, (dayIndex) {
-                final dayNum = dayIndex + 1;
-                final dayEmploi = allEmploi.where((e) => e['jour'] == dayNum).toList();
-                
-                if (dayEmploi.isEmpty) {
-                  return _buildEmptyState(theme, _jours[dayIndex]);
-                }
-
-                return ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-                  itemCount: dayEmploi.length,
-                  itemBuilder: (context, index) {
-                    final e = dayEmploi[index];
-                    return Container(
-                      margin: const EdgeInsets.only(bottom: 24),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Time indicators
-                          SizedBox(
-                            width: 65,
-                            child: Column(
-                              children: [
-                                Text(
-                                  e['heure_debut'].toString().substring(0, 5),
-                                  style: GoogleFonts.poppins(
-                                    fontWeight: FontWeight.w900, 
-                                    fontSize: 14,
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                ),
-                                Container(
-                                  height: 40,
-                                  width: 2,
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topCenter,
-                                      end: Alignment.bottomCenter,
-                                      colors: [theme.colorScheme.primary, Colors.grey.withOpacity(0.2)],
-                                    ),
-                                  ),
-                                  margin: const EdgeInsets.symmetric(vertical: 6),
-                                ),
-                                Text(
-                                  e['heure_fin'].toString().substring(0, 5),
-                                  style: GoogleFonts.inter(
-                                    color: Colors.grey[500], 
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 20),
-                          // Course Card
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.all(20),
-                              decoration: BoxDecoration(
-                                color: theme.cardTheme.color,
-                                borderRadius: BorderRadius.circular(24),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withOpacity(0.03),
-                                    blurRadius: 20,
-                                    offset: const Offset(0, 10),
-                                  ),
-                                ],
-                                border: Border.all(color: Colors.grey.withOpacity(0.05), width: 1),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    e['matiere']?['nom'] ?? 'Matière',
-                                    style: theme.textTheme.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 17,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Row(
-                                    children: [
-                                      Icon(Icons.person_outline_rounded, size: 14, color: Colors.grey[500]),
-                                      const SizedBox(width: 6),
-                                      Expanded(
-                                        child: Text(
-                                          '${e['enseignant']?['nom']} ${e['enseignant']?['prenom']}',
-                                          style: GoogleFonts.inter(
-                                            color: Colors.grey[600], 
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Row(
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                        decoration: BoxDecoration(
-                                          color: theme.colorScheme.primary.withOpacity(0.1),
-                                          borderRadius: BorderRadius.circular(10),
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            Icon(Icons.location_on_outlined, size: 12, color: theme.colorScheme.primary),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              'SALLE: ${e['salle'] ?? 'TBA'}',
-                                              style: GoogleFonts.inter(
-                                                color: theme.colorScheme.primary,
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.w800,
-                                                letterSpacing: 0.5,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                );
-              }),
-            ),
     );
   }
 
-  Widget _buildEmptyState(ThemeData theme, String jour) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+  Widget _jour(BuildContext context, int jour, List cours) {
+    final theme = Theme.of(context);
+
+    return RefreshIndicator(
+      onRefresh: _charger,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
-          Container(
-            padding: const EdgeInsets.all(32),
-            decoration: BoxDecoration(
-              color: Colors.grey.withOpacity(0.05),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(Icons.event_available_rounded, size: 64, color: Colors.grey[300]),
-          ),
-          const SizedBox(height: 24),
-          Text(
-            'Journée libre !',
-            style: theme.textTheme.headlineMedium?.copyWith(color: Colors.grey[400]),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Aucun cours programmé pour ce $jour.',
-            style: theme.textTheme.bodyMedium,
-            textAlign: TextAlign.center,
-          ),
+          if (cours.isEmpty)
+            Carte(child: Vide(Icons.event_available_outlined, 'Pas de cours le ${_jours[jour - 1].toLowerCase()}'))
+          else
+            Groupe([
+              for (final c in cours)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    SizedBox(
+                      width: 56,
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(_heure(c['heure_debut']), style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary)),
+                        Text(_heure(c['heure_fin']), style: theme.textTheme.bodySmall),
+                      ]),
+                    ),
+                    Container(width: 3, height: 40, margin: const EdgeInsets.only(right: 14), decoration: BoxDecoration(color: theme.colorScheme.primary.withValues(alpha: 0.3), borderRadius: BorderRadius.circular(2))),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text('${c['matiere']?['nom'] ?? 'Matière'}', style: theme.textTheme.titleSmall),
+                        if (c['enseignant'] != null)
+                          Text('${c['enseignant']['nom_complet'] ?? '${c['enseignant']['prenom'] ?? ''} ${c['enseignant']['nom'] ?? ''}'.trim()}', style: theme.textTheme.bodySmall),
+                      ]),
+                    ),
+                    if ('${c['salle'] ?? ''}'.isNotEmpty && c['salle'] != null) Etiquette('${c['salle']}', gris),
+                  ]),
+                ),
+            ]),
         ],
       ),
     );
   }
 }
-

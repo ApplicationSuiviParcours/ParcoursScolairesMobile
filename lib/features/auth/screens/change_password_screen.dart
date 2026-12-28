@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gestparc/shared/widgets/page_chargee.dart';
 import 'package:provider/provider.dart';
 import 'package:gestparc/features/auth/providers/auth_provider.dart';
 
@@ -56,10 +57,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       child: TextFormField(
         controller: controller,
         obscureText: true,
-        decoration: InputDecoration(
-          labelText: label,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
-        ),
+        decoration: InputDecoration(labelText: label),
         validator: validator,
       ),
     );
@@ -80,24 +78,17 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Form(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: Carte(
+            interieur: const EdgeInsets.all(20),
+            child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'Votre mot de passe est provisoire. Choisissez le vôtre pour accéder à votre espace.',
-                ),
-                const SizedBox(height: 24),
-                if (_errorMessage != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Text(
-                      _errorMessage!,
-                      style: TextStyle(color: Theme.of(context).colorScheme.error),
-                    ),
-                  ),
+                const Avis('Votre mot de passe est provisoire. Choisissez le vôtre (au moins 8 caractères) pour accéder à votre espace.', icone: Icons.lock_outline_rounded),
+                const SizedBox(height: 8),
+                if (_errorMessage != null) Avis(_errorMessage!, couleur: rouge, icone: Icons.error_outline_rounded),
                 _field(
                   _current,
                   'Mot de passe provisoire',
@@ -116,13 +107,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 const SizedBox(height: 8),
                 FilledButton(
                   onPressed: _isSaving ? null : _submit,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    child: Text(_isSaving ? 'Enregistrement…' : 'Enregistrer'),
-                  ),
+                  style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 50)),
+                  child: Text(_isSaving ? 'Enregistrement…' : 'Enregistrer'),
                 ),
               ],
             ),
+          ),
           ),
         ),
       ),

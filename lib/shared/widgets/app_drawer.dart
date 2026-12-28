@@ -1,392 +1,155 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:gestparc/features/auth/providers/auth_provider.dart';
+import 'package:gestparc/core/theme/app_theme.dart';
 import 'package:gestparc/core/theme/theme_provider.dart';
+import 'package:gestparc/features/auth/providers/auth_provider.dart';
 import 'package:gestparc/features/etablissement/etablissement_provider.dart';
-import 'package:gestparc/core/utils/image_utils.dart';
+import 'package:gestparc/shared/widgets/accueil.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'dart:convert' as dart_convert;
+import 'package:provider/provider.dart';
 
+/// Menu latéral, sobre comme celui du site : école, utilisateur, liens, mode sombre, déconnexion.
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
 
+  static const _roles = {'eleve': 'Élève', 'parent': 'Parent', 'enseignant': 'Enseignant'};
+
   @override
   Widget build(BuildContext context) {
-    final authProvider = context.watch<AuthProvider>();
+    final auth = context.watch<AuthProvider>();
     final themeProvider = context.watch<ThemeProvider>();
+    final ecole = context.watch<EtablissementProvider>();
     final theme = Theme.of(context);
-    final user = authProvider.user;
-    final role = authProvider.role ?? 'Utilisateur';
+    final user = auth.user;
+    final role = auth.role ?? '';
 
-    String photoUrl = '';
-    if (user != null) {
-      photoUrl = user['photo'] ?? user['photo_url'] ?? user['profile']?['photo'] ?? '';
-      if (photoUrl.isNotEmpty && !photoUrl.startsWith('data:image') && photoUrl.length < 500 && !photoUrl.startsWith('http')) {
-        photoUrl = ImageUtils.getAbsoluteUrl(photoUrl);
-      }
+    void aller(String route, {bool remplacer = false}) {
+      Navigator.pop(context);
+      remplacer ? context.go(route) : context.push(route);
     }
 
+    Widget lien(IconData icone, String texte, String route, {bool remplacer = false}) => ListTile(
+          dense: true,
+          visualDensity: const VisualDensity(vertical: -1),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+          leading: Icon(icone, size: 22),
+          title: Text(texte, style: theme.textTheme.bodyLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w500)),
+          onTap: () => aller(route, remplacer: remplacer),
+        );
+
+    Widget rubrique(String texte) => Padding(
+          padding: const EdgeInsets.fromLTRB(12, 18, 12, 6),
+          child: Text(texte.toUpperCase(), style: theme.textTheme.labelSmall?.copyWith(letterSpacing: 0.8, fontWeight: FontWeight.w600)),
+        );
+
     return Drawer(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      elevation: 0,
-      width: MediaQuery.of(context).size.width * 0.85,
-      child: Column(
-        children: [
-          _buildHeader(context, user, role, photoUrl),
-          
+      width: MediaQuery.of(context).size.width * 0.82,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(20))),
+      child: SafeArea(
+        child: Column(children: [
+          // École
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 8, 12),
+            child: Row(children: [
+              Container(
+                width: 42,
+                height: 42,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: ecole.logo == null ? ecole.couleurClaire : Colors.white, borderRadius: BorderRadius.circular(12), border: ecole.logo == null ? null : Border.all(color: theme.colorScheme.outlineVariant)),
+                clipBehavior: Clip.antiAlias,
+                child: ecole.logo != null
+                    ? Image.memory(ecole.logo!, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.school_rounded))
+                    : Text(Avatar.initiales(ecole.nom ?? "GEST'PARC"), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 15)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: Text(ecole.nom ?? "GEST'PARC", maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall)),
+              IconButton(tooltip: 'Fermer', icon: const Icon(Icons.close_rounded), onPressed: () => Navigator.pop(context)),
+            ]),
+          ),
+          Divider(color: theme.colorScheme.outlineVariant),
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-              children: [
-                _buildDrawerItem(
-                  context,
-                  icon: Icons.dashboard_rounded,
-                  label: 'Tableau de bord',
-                  onTap: () {
-                    if (role == 'eleve') context.go('/eleve');
-                    else if (role == 'parent') context.go('/parent');
-                    else if (role == 'enseignant') context.go('/enseignant');
-                  },
-                ),
-
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Text(role == 'enseignant' ? 'MES CLASSES' : 'MA SCOLARITÉ', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.grey, letterSpacing: 1.5)),
-                ),
-
-                if (role == 'eleve') ..._buildEleveItems(context),
-                if (role == 'parent') ..._buildParentItems(context),
-                if (role == 'enseignant') ..._buildEnseignantItems(context),
-
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 20),
-                  child: Divider(height: 1),
-                ),
-                
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Text('PARAMÈTRES', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900, color: Colors.grey, letterSpacing: 1.5)),
-                ),
-
-                _buildDrawerItem(
-                  context,
-                  icon: Icons.notifications_rounded,
-                  label: 'Notifications',
-                  onTap: () => context.push('/notifications'),
-                ),
-                _buildDrawerItem(
-                  context,
-                  icon: Icons.person_rounded,
-                  label: 'Mon Profil',
-                  onTap: () => context.push('/profile'),
-                ),
-                
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-                  child: ListTile(
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    leading: CircleAvatar(
-                      radius: 18,
-                      backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
-                      child: Icon(
-                        themeProvider.isDarkMode ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
-                        color: theme.colorScheme.primary,
-                        size: 20,
-                      ),
-                    ),
-                    title: Text(
-                      'Mode Sombre',
-                      style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    trailing: Switch.adaptive(
-                      value: themeProvider.isDarkMode,
-                      onChanged: (val) => themeProvider.toggleTheme(),
-                      activeColor: theme.colorScheme.primary,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          
-          _buildLogoutBtn(context, authProvider),
-          const SizedBox(height: 16),
-          // Signature : emblème et nom de GEST'PARC
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Image.asset('assets/images/logo_embleme.png', width: 28, height: 28),
-              const SizedBox(width: 8),
-              Text(
-                'GEST’PARC',
-                style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w700, color: theme.textTheme.bodyLarge?.color),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context, dynamic user, String role, String photoUrl) {
-    final theme = Theme.of(context);
-    final roleColors = _getRoleColors(role);
-    final ecole = context.watch<EtablissementProvider>();
-    
-    return Container(
-      padding: const EdgeInsets.fromLTRB(24, 70, 24, 32),
-      width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: roleColors,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildRobustAvatar(user, photoUrl, 35),
-              const Spacer(),
-              IconButton(
-                icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
-                onPressed: () => Navigator.pop(context),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          if (ecole.nom != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Row(
-                children: [
-                  if (ecole.logo != null)
-                    Container(
-                      width: 36,
-                      height: 36,
-                      margin: const EdgeInsets.only(right: 10),
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-                      child: Image.memory(ecole.logo!, fit: BoxFit.contain, errorBuilder: (context, error, stackTrace) => const Icon(Icons.school_rounded, size: 22)),
-                    ),
+            child: ListView(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8), children: [
+              // Utilisateur
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+                child: Row(children: [
+                  Avatar.utilisateur(user, rayon: 20),
+                  const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      ecole.nom!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.inter(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w700),
-                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('${user?['name'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleSmall),
+                      Text(_roles[role] ?? role, style: theme.textTheme.bodySmall),
+                    ]),
                   ),
-                ],
+                ]),
               ),
-            ),
-          Text(
-            user?['name'] ?? 'Utilisateur',
-            style: GoogleFonts.poppins(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.5,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              _getRoleLabel(role).toUpperCase(),
-              style: GoogleFonts.inter(
-                color: Colors.white,
-                fontSize: 10,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.5,
+              rubrique('Menu'),
+              lien(Icons.home_outlined, 'Accueil', '/$role', remplacer: true),
+              if (role == 'eleve') ...[
+                lien(Icons.assignment_outlined, 'Mes notes', '/eleve/notes'),
+                lien(Icons.event_busy_outlined, 'Mes absences', '/eleve/absences'),
+                lien(Icons.description_outlined, 'Mes bulletins', '/eleve/bulletins'),
+                lien(Icons.timeline_rounded, 'Mon parcours', '/eleve/parcours'),
+                lien(Icons.calendar_month_outlined, 'Emploi du temps', '/eleve/emploi'),
+                lien(Icons.menu_book_outlined, 'Mes cours', '/eleve/cours'),
+                lien(Icons.payments_outlined, 'Frais et paiements', '/eleve/paiements'),
+              ],
+              if (role == 'enseignant') ...[
+                lien(Icons.how_to_reg_outlined, "Faire l'appel", '/enseignant/appel'),
+                lien(Icons.assignment_outlined, 'Évaluations et notes', '/enseignant/evaluations'),
+                lien(Icons.menu_book_outlined, 'Mes cours', '/enseignant/cours'),
+              ],
+              rubrique('Général'),
+              lien(Icons.notifications_none_rounded, 'Notifications', '/notifications'),
+              lien(Icons.person_outline_rounded, 'Mon compte', '/profile'),
+              SwitchListTile(
+                dense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                secondary: Icon(themeProvider.isDarkMode ? Icons.dark_mode_outlined : Icons.light_mode_outlined, size: 22),
+                title: Text('Mode sombre', style: theme.textTheme.bodyLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w500)),
+                value: themeProvider.isDarkMode,
+                onChanged: (_) => themeProvider.toggleTheme(),
               ),
-            ),
+              ListTile(
+                dense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+                leading: Icon(Icons.logout_rounded, size: 22, color: theme.colorScheme.error),
+                title: Text('Se déconnecter', style: theme.textTheme.bodyLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w500, color: theme.colorScheme.error)),
+                onTap: () => _deconnexion(context, auth),
+              ),
+            ]),
           ),
-        ],
+          // Signature
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Image.asset('assets/images/logo_embleme.png', width: 22, height: 22),
+              const SizedBox(width: 8),
+              Text('GEST’PARC', style: theme.textTheme.labelMedium?.copyWith(fontFamily: AppTheme.titres, fontWeight: FontWeight.w700, letterSpacing: 0.5)),
+            ]),
+          ),
+        ]),
       ),
     );
   }
 
-  List<Widget> _buildEleveItems(BuildContext context) => [
-    _buildDrawerItem(context, icon: Icons.assignment_rounded, label: 'Mes Notes', onTap: () => context.push('/eleve/notes')),
-    _buildDrawerItem(context, icon: Icons.event_busy_rounded, label: 'Mes Absences', onTap: () => context.push('/eleve/absences')),
-    _buildDrawerItem(context, icon: Icons.folder_shared_rounded, label: 'Mes Bulletins', onTap: () => context.push('/eleve/bulletins')),
-    _buildDrawerItem(context, icon: Icons.calendar_month_rounded, label: 'Emploi du temps', onTap: () => context.push('/eleve/emploi')),
-    _buildDrawerItem(context, icon: Icons.menu_book_rounded, label: 'Mes Cours', onTap: () => context.push('/eleve/cours')),
-    _buildDrawerItem(context, icon: Icons.payments_rounded, label: 'Frais et paiements', onTap: () => context.push('/eleve/paiements')),
-  ];
-
-  List<Widget> _buildEnseignantItems(BuildContext context) => [
-    _buildDrawerItem(context, icon: Icons.how_to_reg_rounded, label: "Faire l'appel", onTap: () => context.push('/enseignant/appel')),
-    _buildDrawerItem(context, icon: Icons.assignment_rounded, label: 'Évaluations et notes', onTap: () => context.push('/enseignant/evaluations')),
-    _buildDrawerItem(context, icon: Icons.menu_book_rounded, label: 'Mes Cours', onTap: () => context.push('/enseignant/cours')),
-  ];
-
-  List<Widget> _buildParentItems(BuildContext context) => [
-    _buildDrawerItem(context, icon: Icons.family_restroom_rounded, label: 'Mes Enfants', onTap: () => context.go('/parent')),
-  ];
-
-  Widget _buildDrawerItem(BuildContext context, {required IconData icon, required String label, required VoidCallback onTap, Color? color}) {
-    final theme = Theme.of(context);
-    final primaryColor = theme.colorScheme.primary;
-    
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        leading: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: (color ?? primaryColor).withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(icon, color: color ?? primaryColor, size: 20),
-        ),
-        title: Text(
-          label,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-            color: color ?? theme.colorScheme.onSurface,
-          ),
-        ),
-        trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: Colors.grey),
-        onTap: () {
-          Navigator.pop(context);
-          onTap();
-        },
-      ),
-    );
-  }
-
-  Widget _buildLogoutBtn(BuildContext context, AuthProvider auth) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: ElevatedButton.icon(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.red.withOpacity(0.1),
-          foregroundColor: Colors.redAccent,
-          elevation: 0,
-          minimumSize: const Size(double.infinity, 56),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        ),
-        onPressed: () => _showLogoutDialog(context, auth),
-        icon: const Icon(Icons.logout_rounded, size: 20),
-        label: const Text('DÉCONNEXION', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)),
-      ),
-    );
-  }
-
-  void _showLogoutDialog(BuildContext context, AuthProvider auth) {
+  void _deconnexion(BuildContext context, AuthProvider auth) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: const Text('Déconnexion'),
-        content: const Text('Voulez-vous vraiment quitter l\'application ?'),
+        title: const Text('Se déconnecter ?'),
+        content: const Text('Vous devrez saisir à nouveau votre identifiant et votre mot de passe.'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Annuler', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
-          ),
-          ElevatedButton(
-            onPressed: () { Navigator.pop(ctx); auth.logout(); },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.redAccent,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            child: const Text('Oui, Quitter'),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Annuler')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xFFDC2626), minimumSize: const Size(64, 40)),
+            onPressed: () {
+              Navigator.pop(ctx);
+              auth.logout();
+            },
+            child: const Text('Se déconnecter'),
           ),
         ],
-      ),
-    );
-  }
-
-  String _getRoleLabel(String role) {
-    switch (role.toLowerCase()) {
-      case 'eleve': return 'Portail Élève';
-      case 'parent': return 'Portail Parent';
-      case 'enseignant': return 'Portail Enseignant';
-      case 'administrateur': return 'Administration';
-      default: return role;
-    }
-  }
-
-  List<Color> _getRoleColors(String role) {
-    switch (role.toLowerCase()) {
-      case 'eleve': return [const Color(0xFF6366F1), const Color(0xFF8B5CF6)];
-      case 'parent': return [const Color(0xFF10B981), const Color(0xFF059669)];
-      case 'enseignant': return [const Color(0xFF0EA5E9), const Color(0xFF2563EB)];
-      default: return [const Color(0xFF6366F1), const Color(0xFF6366F1)];
-    }
-  }
-
-  Widget _buildRobustAvatar(dynamic user, String? photoData, double radius) {
-    final String initialString = user?['initials']?.toString() ?? user?['name']?[0]?.toUpperCase() ?? '?';
-    final initials = initialString.trim().isNotEmpty ? initialString : '?';
-
-    Widget imageWidget;
-    
-    if (photoData != null && photoData.isNotEmpty) {
-      if (photoData.startsWith('data:image') || photoData.length > 500) {
-        try {
-          final String base64Str = photoData.contains(',') ? photoData.split(',')[1] : photoData;
-          final bytes = dart_convert.base64Decode(base64Str.replaceAll(RegExp(r'\s+'), ''));
-          imageWidget = Image.memory(bytes, width: radius * 2, height: radius * 2, fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => _buildFallbackAvatar(initials),
-          );
-        } catch (e) {
-          imageWidget = _buildFallbackAvatar(initials);
-        }
-      } else if (photoData.startsWith('http')) {
-        imageWidget = Image.network(
-          photoData,
-          width: radius * 2,
-          height: radius * 2,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => _buildFallbackAvatar(initials),
-        );
-      } else {
-        imageWidget = _buildFallbackAvatar(initials);
-      }
-    } else {
-      imageWidget = _buildFallbackAvatar(initials);
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: Colors.white.withOpacity(0.5), width: 3),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 20, offset: const Offset(0, 10)),
-        ],
-      ),
-      child: CircleAvatar(
-        radius: radius,
-        backgroundColor: Colors.white.withOpacity(0.2),
-        child: ClipOval(child: imageWidget),
-      ),
-    );
-  }
-
-  Widget _buildFallbackAvatar(String initials) {
-    return Center(
-      child: Text(
-        initials,
-        style: const TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.bold),
       ),
     );
   }
 }
-
-

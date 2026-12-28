@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:gestparc/core/network/api.dart';
@@ -19,6 +21,12 @@ import 'package:gestparc/features/notifications/services/notification_service.da
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Licences des polices intégrées (page « Licences » de l'application).
+  LicenseRegistry.addLicense(() async* {
+    for (final police in ['Inter', 'Manrope']) {
+      yield LicenseEntryWithLineBreaks([police], await rootBundle.loadString('assets/fonts/OFL-$police.txt'));
+    }
+  });
 
   // Initialize Core Services
   final dioClient = DioClient();
@@ -59,15 +67,16 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final themeProvider = context.watch<ThemeProvider>();
-    
+    final ecole = context.watch<EtablissementProvider>();
+
     return MaterialApp.router(
       title: 'GEST\'PARC',
       debugShowCheckedModeBanner: false,
       locale: const Locale('fr'),
       supportedLocales: const [Locale('fr')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
+      theme: AppTheme.clair(principale: ecole.couleurClaire),
+      darkTheme: AppTheme.sombre(principale: ecole.couleurClaire, texte: ecole.couleurSombre),
       themeMode: themeProvider.themeMode,
       routerConfig: appRouter.router,
     );

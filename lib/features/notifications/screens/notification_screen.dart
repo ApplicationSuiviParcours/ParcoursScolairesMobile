@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:go_router/go_router.dart';
 import 'package:gestparc/core/utils/format.dart';
 import 'package:gestparc/features/notifications/providers/notification_provider.dart';
+import 'package:gestparc/shared/widgets/page_chargee.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
+/// Notifications de l'utilisateur ; chacune ouvre l'écran concerné.
 class NotificationScreen extends StatefulWidget {
   const NotificationScreen({super.key});
 
@@ -15,178 +17,108 @@ class _NotificationScreenState extends State<NotificationScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() {
-      if (!mounted) return;
-      context.read<NotificationProvider>().loadNotifications();
-    });
+    Future.microtask(_charger);
   }
+
+  Future<void> _charger() async {
+    if (!mounted) return;
+    await context.read<NotificationProvider>().loadNotifications();
+  }
+
+  static IconData _icone(String? type) => switch (type) {
+        'note' => Icons.assignment_outlined,
+        'absence' => Icons.event_busy_outlined,
+        'bulletin' => Icons.description_outlined,
+        'paiement' => Icons.payments_outlined,
+        'warning' || 'danger' || 'error' => Icons.warning_amber_rounded,
+        'success' => Icons.check_circle_outline_rounded,
+        _ => Icons.notifications_none_rounded,
+      };
 
   @override
   Widget build(BuildContext context) {
-    final notificationProvider = context.watch<NotificationProvider>();
-    final notifications = notificationProvider.notifications;
+    final provider = context.watch<NotificationProvider>();
+    final notifications = provider.notifications;
+    final nonLues = provider.unreadCount;
+    final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text(
-          'Notifications',
-          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
-        ),
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black87),
-          onPressed: () => Navigator.pop(context),
-        ),
+        title: const Text('Notifications'),
         actions: [
           if (notifications.isNotEmpty)
             PopupMenuButton<String>(
-              onSelected: (value) {
-                if (value == 'read-all') {
-                  notificationProvider.markAllAsRead();
-                } else if (value == 'delete-read') {
-                  notificationProvider.deleteAllRead();
-                }
-              },
-              itemBuilder: (context) => [
-                const PopupMenuItem(
-                  value: 'read-all',
-                  child: Text('Tout marquer lu'),
-                ),
-                const PopupMenuItem(
-                  value: 'delete-read',
-                  child: Text('Supprimer les lues'),
-                ),
+              tooltip: 'Plus',
+              icon: const Icon(Icons.more_vert_rounded),
+              onSelected: (v) => v == 'lues' ? provider.markAllAsRead() : provider.deleteAllRead(),
+              itemBuilder: (_) => [
+                if (nonLues > 0) const PopupMenuItem(value: 'lues', child: Text('Tout marquer comme lu')),
+                const PopupMenuItem(value: 'supprimer', child: Text('Supprimer les lues')),
               ],
-              icon: const Icon(Icons.more_vert, color: Colors.black87),
             ),
         ],
       ),
-      body: notificationProvider.isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : notifications.isEmpty
-              ? _buildEmptyState()
-              : ListView.separated(
-                  itemCount: notifications.length,
-                  separatorBuilder: (context, index) => const Divider(height: 1, indent: 72),
-                  itemBuilder: (context, index) {
-                    final notification = notifications[index];
-                    final isRead = notification['read'] == true;
-                    
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      leading: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: _getIconColor(notification['type']).withValues(alpha: 0.1),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          _getIcon(notification['type']),
-                          color: _getIconColor(notification['type']),
-                          size: 24,
-                        ),
-                      ),
-                      title: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              notification['title'] ?? 'Notification',
-                              style: TextStyle(
-                                fontWeight: isRead ? FontWeight.w500 : FontWeight.bold,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ),
-                          if (!isRead)
-                            Container(
-                              width: 8,
-                              height: 8,
-                              decoration: const BoxDecoration(
-                                color: Color(0xFF4F46E5),
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                        ],
-                      ),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 4),
-                          Text(
-                            notification['message'] ?? '',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: isRead ? Colors.black54 : Colors.black87,
-                              fontSize: 14,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            dateCourte(notification['created_at']),
-                            style: const TextStyle(color: Colors.black38, fontSize: 12),
-                          ),
-                        ],
-                      ),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.delete_outline, color: Colors.black38, size: 20),
-                        onPressed: () => notificationProvider.deleteNotification(notification['id']),
-                      ),
-                      onTap: () {
-                        if (!isRead) {
-                          notificationProvider.markAsRead(notification['id']);
-                        }
-                        // Le serveur envoie le chemin de l'écran concerné (ex. /parent/enfant/3/bulletins)
-                        final lien = notification['link'];
-                        if (lien is String && lien.startsWith('/') && !lien.startsWith('//')) {
-                          context.push(lien);
-                        }
-                      },
-                    );
-                  },
-                ),
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.notifications_none_rounded, size: 80, color: Colors.grey[300]),
-          const SizedBox(height: 16),
-          const Text(
-            'Aucune notification',
-            style: TextStyle(color: Colors.black38, fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Vous serez alerté dès qu\'il y aura du nouveau.',
-            style: TextStyle(color: Colors.black38, fontSize: 14),
-          ),
-        ],
+      body: RefreshIndicator(
+        onRefresh: _charger,
+        child: provider.isLoading && notifications.isEmpty
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+                children: [
+                  if (notifications.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+                      child: Text(nonLues > 0 ? '$nonLues non lue${nonLues > 1 ? 's' : ''} sur ${notifications.length}' : 'Tout est lu', style: theme.textTheme.bodyMedium),
+                    ),
+                  if (notifications.isEmpty)
+                    Carte(child: Vide(Icons.notifications_none_rounded, provider.error ?? 'Aucune notification', detail: provider.error == null ? 'Vous serez prévenu ici des nouveautés qui vous concernent.' : null))
+                  else
+                    Groupe([for (final n in notifications) _ligne(context, provider, n)]),
+                ],
+              ),
       ),
     );
   }
 
-  IconData _getIcon(String? type) {
-    switch (type) {
-      case 'note': return Icons.auto_graph_rounded;
-      case 'absence': return Icons.person_off_rounded;
-      case 'bulletin': return Icons.description_rounded;
-      case 'info': return Icons.info_outline_rounded;
-      default: return Icons.notifications_none_rounded;
-    }
-  }
+  Widget _ligne(BuildContext context, NotificationProvider provider, dynamic n) {
+    final theme = Theme.of(context);
+    final lue = n['read'] == true;
 
-  Color _getIconColor(String? type) {
-    switch (type) {
-      case 'note': return Colors.indigo;
-      case 'absence': return Colors.orange;
-      case 'bulletin': return Colors.blue;
-      default: return Colors.grey;
-    }
+    return InkWell(
+      onTap: () {
+        if (!lue) provider.markAsRead(n['id']);
+        // Le serveur envoie le chemin de l'écran concerné (ex. /parent/enfant/3/bulletins)
+        final lien = n['link'];
+        if (lien is String && lien.startsWith('/') && !lien.startsWith('//')) context.push(lien);
+      },
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          PastilleIcone(_icone(n['type']), taille: 36, couleur: lue ? theme.colorScheme.onSurfaceVariant : null),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Text('${n['title'] ?? 'Notification'}', style: theme.textTheme.titleSmall?.copyWith(fontWeight: lue ? FontWeight.w500 : FontWeight.w600))),
+                if (!lue) Container(width: 8, height: 8, margin: const EdgeInsets.only(left: 6), decoration: BoxDecoration(color: theme.colorScheme.primary, shape: BoxShape.circle)),
+              ]),
+              if ('${n['message'] ?? ''}'.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Text('${n['message']}', maxLines: 3, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyMedium?.copyWith(color: lue ? null : theme.colorScheme.onSurface.withValues(alpha: 0.8))),
+                ),
+              Padding(padding: const EdgeInsets.only(top: 4), child: Text(dateCourte(n['created_at']), style: theme.textTheme.bodySmall)),
+            ]),
+          ),
+          IconButton(
+            tooltip: 'Supprimer',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.close_rounded, size: 18, color: theme.colorScheme.onSurfaceVariant),
+            onPressed: () => provider.deleteNotification(n['id']),
+          ),
+        ]),
+      ),
+    );
   }
 }

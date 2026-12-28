@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 /// Lit le QR code au dos de la carte scolaire et renvoie son lien.
@@ -93,7 +92,7 @@ class _ScannerCarteScreenState extends State<ScannerCarteScreen> {
                 Text(
                   'Placez le QR code au dos de votre carte scolaire dans le cadre.',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w500),
+                  style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w500),
                 ),
               ],
             ),

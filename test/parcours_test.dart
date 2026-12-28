@@ -66,7 +66,7 @@ void main() {
     expect(find.text('Semestre 1'), findsWidgets);
     expect(find.text('Trimestre 3'), findsNothing);
     // Certificat seulement pour l'année admise, et pas de notes/absences pour l'année faite ailleurs
-    expect(find.text('CERTIFICAT DE RÉUSSITE'), findsOneWidget);
+    expect(find.text('Certificat de réussite'), findsOneWidget);
     expect(find.text('Notes'), findsNWidgets(2));
     expect(find.byTooltip('Livret de parcours (PDF)'), findsOneWidget);
     expect(t.takeException(), isNull);

@@ -78,7 +78,7 @@ class _PaiementsScreenState extends State<PaiementsScreen> {
 
   Widget _frais(BuildContext context, Map f, String monnaie) {
     final style = Theme.of(context).textTheme;
-    final couleur = switch (f['statut']) { 'paye' || 'exonere' => vert, 'retard' => rouge, 'partiel' => orange, _ => bleu };
+    final couleur = switch (f['statut']) { 'paye' || 'exonere' => vert, 'retard' => rouge, 'partiel' => orange, _ => null };
     final reste = nombre(f['reste']), retard = nombre(f['jours_de_retard']).round();
 
     return Carte(
