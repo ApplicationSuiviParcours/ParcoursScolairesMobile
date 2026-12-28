@@ -119,10 +119,14 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
 
+# Icône de l'application : emblème GEST'PARC (commande : dart run flutter_launcher_icons)
 flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
-  image_path: "assets/images/logo.png"
+  remove_alpha_ios: true
+  image_path: "assets/icone/icone_application.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/icone/icone_adaptative.png"
   min_sdk_android: 21
 
 # Écran de démarrage : emblème GEST'PARC au centre (commande : dart run flutter_native_splash:create)

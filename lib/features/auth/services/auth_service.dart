@@ -7,38 +7,19 @@ class AuthService {
 
   AuthService(this._dioClient);
 
-  Future<Map<String, dynamic>> login(String credential, String password, {String role = 'user', bool remember = false}) async {
-    try {
-      final response = await _dioClient.dio.post(
-        ApiConstants.login,
-        data: {
-          'credential': credential,
-          'password': password,
-          'role': role,
-          'remember': remember,
-        },
-      );
-      
-      return response.data;
-    } on DioException catch (e) {
-      if (e.response != null && e.response?.data != null) {
-        final data = e.response?.data;
-        if (data is Map && data.containsKey('errors')) {
-          final errors = data['errors'] as Map;
-          return throw Exception(errors.values.first[0]);
-        }
-        throw Exception(data['message'] ?? 'Erreur lors de la connexion');
-      }
-      throw Exception('Erreur de connexion au serveur (${e.message})');
-    }
-  }
+  /// Élève avec sa carte scolaire : le QR code suffit.
+  Future<Map<String, dynamic>> connexionCarte(String carte) => _envoyer(ApiConstants.login, {'role': 'eleve', 'carte': carte});
+
+  /// Élève sans sa carte : matricule et date de naissance (AAAA-MM-JJ).
+  Future<Map<String, dynamic>> connexionEleve(String matricule, String dateNaissance) =>
+      _envoyer(ApiConstants.login, {'role': 'eleve', 'matricule': matricule, 'date_naissance': dateNaissance});
+
+  /// Parent : numéro de téléphone et mot de passe.
+  Future<Map<String, dynamic>> connexionParent(String telephone, String password) =>
+      _envoyer(ApiConstants.login, {'role': 'parent', 'telephone': telephone, 'password': password});
 
   /// Carte scolaire scannée : à qui elle appartient (prénom, nom, classe, école).
   Future<Map<String, dynamic>> identifierCarte(String carte) => _envoyer(ApiConstants.identifierCarte, {'carte': carte});
-
-  /// Connexion avec la carte : le QR code remplace le matricule, le mot de passe reste demandé.
-  Future<Map<String, dynamic>> loginCarte(String carte, String password) =>
-      _envoyer(ApiConstants.login, {'carte': carte, 'password': password});
 
   Future<Map<String, dynamic>> _envoyer(String chemin, Map<String, dynamic> donnees) async {
     try {

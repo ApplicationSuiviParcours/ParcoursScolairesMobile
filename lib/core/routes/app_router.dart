@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+import 'package:gestparc/core/config/application.dart';
 import 'package:gestparc/features/auth/providers/auth_provider.dart';
 import 'package:gestparc/features/auth/screens/change_password_screen.dart';
 import 'package:gestparc/features/auth/screens/login_screen.dart';
@@ -11,13 +12,6 @@ import 'package:gestparc/features/eleve/screens/emploi_screen.dart';
 import 'package:gestparc/features/eleve/screens/parcours_screen.dart';
 import 'package:gestparc/features/eleve/screens/scolarite_screens.dart';
 import 'package:gestparc/features/cours/cours_screen.dart';
-import 'package:gestparc/features/enseignant/appel_screen.dart';
-import 'package:gestparc/features/enseignant/classes_screen.dart';
-import 'package:gestparc/features/enseignant/cours_enseignant_screen.dart';
-import 'package:gestparc/features/enseignant/enseignant_dashboard_screen.dart';
-import 'package:gestparc/features/enseignant/evaluation_form_screen.dart';
-import 'package:gestparc/features/enseignant/evaluations_screen.dart';
-import 'package:gestparc/features/enseignant/notes_saisie_screen.dart';
 import 'package:gestparc/features/paiements/paiements_screen.dart';
 import 'package:gestparc/features/parent/screens/parent_dashboard_screen.dart';
 import 'package:gestparc/features/parent/screens/enfant_detail_screen.dart';
@@ -49,14 +43,7 @@ class AppRouter {
       }
 
       if (authStatus == AuthState.authenticated && (isGoingToLogin || isChangingPassword)) {
-        if (authProvider.role == 'eleve') {
-          return '/eleve';
-        } else if (authProvider.role == 'parent') {
-          return '/parent';
-        } else if (authProvider.role == 'enseignant') {
-          return '/enseignant';
-        }
-        return '/eleve';
+        return Application.actuelle.accueil;
       }
 
       return null;
@@ -72,12 +59,19 @@ class AppRouter {
         name: 'change_password',
         builder: (context, state) => const ChangePasswordScreen(),
       ),
+      // Le parent change son mot de passe quand il veut, depuis « Mon compte »
+      GoRoute(
+        path: '/mot-de-passe',
+        name: 'mot_de_passe',
+        builder: (context, state) => const ChangePasswordScreen(volontaire: true),
+      ),
       
       // Main App Shell Route
       ShellRoute(
         builder: (context, state, child) => AppMainLayout(child: child),
         routes: [
-          // Eleve Routes
+          // Application des élèves
+          if (Application.actuelle == Application.eleve)
           GoRoute(
             path: '/eleve',
             name: 'eleve_dashboard',
@@ -139,7 +133,8 @@ class AppRouter {
             ],
           ),
           
-          // Parent Routes
+          // Application des parents
+          if (Application.actuelle == Application.parent)
           GoRoute(
             path: '/parent',
             name: 'parent_dashboard',
@@ -226,56 +221,6 @@ class AppRouter {
                   ),
                   GoRoute(path: 'programme', name: 'parent_enfant_programme', builder: (context, state) => ProgrammeScreen(childId: int.parse(state.pathParameters['id']!))),
                 ],
-              ),
-            ],
-          ),
-
-          // Enseignant Routes
-          GoRoute(
-            path: '/enseignant',
-            name: 'enseignant_dashboard',
-            builder: (context, state) => const EnseignantDashboardScreen(),
-            routes: [
-              GoRoute(path: 'appel', name: 'enseignant_appel', builder: (context, state) => const AppelScreen()),
-              GoRoute(path: 'emploi', name: 'enseignant_emploi', builder: (context, state) => const EmploiScreen(enseignant: true)),
-              GoRoute(path: 'absences', name: 'enseignant_absences', builder: (context, state) => const AbsencesSignaleesScreen()),
-              GoRoute(
-                path: 'classes',
-                name: 'enseignant_classes',
-                builder: (context, state) => const MesClassesScreen(),
-                routes: [
-                  GoRoute(
-                    path: ':id',
-                    name: 'enseignant_classe_eleves',
-                    builder: (context, state) => ElevesClasseScreen(classeId: int.parse(state.pathParameters['id']!), nom: state.uri.queryParameters['nom']),
-                  ),
-                ],
-              ),
-              GoRoute(
-                path: 'evaluations',
-                name: 'enseignant_evaluations',
-                builder: (context, state) => const EvaluationsScreen(),
-                routes: [
-                  GoRoute(path: 'nouvelle', name: 'enseignant_evaluation_nouvelle', builder: (context, state) => const EvaluationFormScreen()),
-                  GoRoute(
-                    path: ':id',
-                    name: 'enseignant_notes',
-                    builder: (context, state) => NotesSaisieScreen(id: int.parse(state.pathParameters['id']!)),
-                    routes: [
-                      GoRoute(
-                        path: 'modifier',
-                        name: 'enseignant_evaluation_modifier',
-                        builder: (context, state) => EvaluationFormScreen(id: int.parse(state.pathParameters['id']!)),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              GoRoute(
-                path: 'cours',
-                name: 'enseignant_cours',
-                builder: (context, state) => const CoursEnseignantScreen(),
-                routes: [GoRoute(path: 'nouveau', name: 'enseignant_cours_nouveau', builder: (context, state) => const CoursDepotScreen())],
               ),
             ],
           ),

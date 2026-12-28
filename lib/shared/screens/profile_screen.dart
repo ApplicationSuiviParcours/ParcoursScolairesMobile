@@ -5,6 +5,7 @@ import 'package:gestparc/features/auth/providers/auth_provider.dart';
 import 'package:gestparc/features/etablissement/etablissement_provider.dart';
 import 'package:gestparc/shared/widgets/accueil.dart';
 import 'package:gestparc/shared/widgets/page_chargee.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 /// « Mon compte » : identité, coordonnées, scolarité, mode sombre et déconnexion.
@@ -59,6 +60,12 @@ class ProfileScreen extends StatelessWidget {
               if (profil['date_naissance'] != null) Info('Date de naissance', dateCourte(profil['date_naissance'])),
             ]),
           ],
+          if (role == 'parent') ...[
+            const Titre('Sécurité'),
+            Groupe([
+              Raccourci(icone: Icons.lock_outline_rounded, titre: 'Changer mon mot de passe', onTap: () => context.push('/mot-de-passe')),
+            ]),
+          ],
           const Titre('Préférences'),
           Groupe([
             SwitchListTile(
@@ -73,7 +80,7 @@ class ProfileScreen extends StatelessWidget {
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(foregroundColor: theme.colorScheme.error, side: BorderSide(color: theme.colorScheme.error.withValues(alpha: 0.4))),
             onPressed: () async {
-              if (await confirmer(context, 'Se déconnecter ?', 'Vous devrez saisir à nouveau votre identifiant et votre mot de passe.', 'Se déconnecter')) {
+              if (await confirmer(context, 'Se déconnecter ?', role == 'eleve' ? 'Pour revenir, il faudra scanner à nouveau ta carte.' : 'Vous devrez saisir à nouveau votre numéro et votre mot de passe.', 'Se déconnecter')) {
                 auth.logout();
               }
             },

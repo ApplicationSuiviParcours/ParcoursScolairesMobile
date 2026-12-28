@@ -46,5 +46,4 @@ class ApiConstants {
   // Role specific base endpoints
   static const String elevePrefix = 'eleve';
   static const String parentPrefix = 'parent';
-  static const String enseignantPrefix = 'enseignant';
 }

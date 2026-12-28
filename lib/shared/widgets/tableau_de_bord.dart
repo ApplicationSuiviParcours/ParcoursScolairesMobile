@@ -42,10 +42,7 @@ class Tuile extends StatelessWidget {
   final String texte;
   final String route;
   final int pastille;
-
-  /// Remplace l'ouverture simple de la route (par exemple pour recharger au retour).
-  final VoidCallback? onTap;
-  const Tuile({super.key, required this.icone, required this.texte, required this.route, this.pastille = 0, this.onTap});
+  const Tuile({super.key, required this.icone, required this.texte, required this.route, this.pastille = 0});
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +53,7 @@ class Tuile extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: theme.colorScheme.outlineVariant)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: onTap ?? () => context.push(route),
+        onTap: () => context.push(route),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(8, 14, 8, 12),
           child: Column(mainAxisSize: MainAxisSize.min, children: [

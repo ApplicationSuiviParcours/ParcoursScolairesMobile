@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:gestparc/features/auth/providers/auth_provider.dart';
+import 'package:gestparc/core/config/application.dart';
 import 'package:gestparc/core/network/api.dart';
+import 'package:gestparc/core/utils/format.dart';
 import 'package:gestparc/features/auth/screens/scanner_carte_screen.dart';
 import 'package:gestparc/shared/widgets/page_chargee.dart';
 
@@ -19,6 +21,11 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _rememberMe = false;
   String? _errorMessage;
+
+  /// Date de naissance choisie par l'élève (sans la carte).
+  DateTime? _naissance;
+
+  bool get _parent => Application.actuelle == Application.parent;
 
   /// Lien lu sur la carte scolaire, et l'élève à qui elle appartient.
   String? _carte;
@@ -52,15 +59,10 @@ class _LoginScreenState extends State<LoginScreen> {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
     try {
-      if (_carte != null) {
-        await authProvider.loginAvecCarte(_carte!, _passwordController.text);
+      if (_parent) {
+        await authProvider.connexionParent(_credentialController.text.trim(), _passwordController.text, remember: _rememberMe);
       } else {
-        await authProvider.login(
-          _credentialController.text.trim(),
-          _passwordController.text,
-          role: 'user',
-          remember: _rememberMe,
-        );
+        await authProvider.connexionEleve(_credentialController.text.trim(), dateApi(_naissance!), remember: _rememberMe);
       }
     } catch (e) {
       if (mounted) {
@@ -69,6 +71,30 @@ class _LoginScreenState extends State<LoginScreen> {
         });
       }
     }
+  }
+
+  /// La carte reconnue : l'élève confirme que c'est bien la sienne, et entre.
+  Future<void> _entrerAvecCarte() async {
+    setState(() => _errorMessage = null);
+    try {
+      await context.read<AuthProvider>().connexionCarte(_carte!);
+    } catch (e) {
+      if (mounted) setState(() => _errorMessage = e.toString().replaceAll('Exception: ', ''));
+    }
+  }
+
+  Future<void> _choisirNaissance() async {
+    final maintenant = DateTime.now();
+    final date = await showDatePicker(
+      context: context,
+      initialDate: _naissance ?? DateTime(maintenant.year - 12),
+      firstDate: DateTime(maintenant.year - 40),
+      lastDate: maintenant,
+      initialEntryMode: DatePickerEntryMode.input,
+      helpText: 'Date de naissance',
+      fieldHintText: 'jj/mm/aaaa',
+    );
+    if (date != null) setState(() => _naissance = date);
   }
 
   /// Ouvre l'appareil photo, lit la carte, puis affiche à qui elle appartient.
@@ -113,7 +139,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ],
             ),
           ),
-          TextButton(onPressed: _oublierCarte, child: const Text('Changer')),
+          TextButton(onPressed: _oublierCarte, child: const Text('Ce n’est pas moi')),
         ],
       ),
     );
@@ -186,6 +212,124 @@ class _LoginScreenState extends State<LoginScreen> {
     final authStatus = context.watch<AuthProvider>().status;
     final isLoading = authStatus == AuthState.authenticating;
     final theme = Theme.of(context);
+    final app = Application.actuelle;
+
+    final souvenir = InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => setState(() => _rememberMe = !_rememberMe),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Checkbox(value: _rememberMe, onChanged: (val) => setState(() => _rememberMe = val!)),
+        Flexible(child: Text('Se souvenir de moi', style: theme.textTheme.bodyMedium)),
+        const SizedBox(width: 8),
+      ]),
+    );
+
+    final boutonConnexion = FilledButton(
+      onPressed: isLoading ? null : _handleLogin,
+      style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 50)),
+      child: isLoading
+          ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+          : const Text('Se connecter'),
+    );
+
+    final formulaire = _parent
+        ? <Widget>[
+            Text('Votre numéro de téléphone, celui donné à l’école, et votre mot de passe.', style: theme.textTheme.bodyMedium),
+            const SizedBox(height: 20),
+            if (_errorMessage != null) Avis(_errorMessage!, couleur: rouge, icone: Icons.error_outline_rounded),
+            TextFormField(
+              controller: _credentialController,
+              keyboardType: TextInputType.phone,
+              autofillHints: const [AutofillHints.telephoneNumber],
+              decoration: const InputDecoration(labelText: 'Numéro de téléphone', prefixIcon: Icon(Icons.phone_outlined)),
+              validator: (v) => (v ?? '').replaceAll(RegExp(r'\D'), '').length < 8 ? 'Numéro de téléphone requis' : null,
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _passwordController,
+              obscureText: _obscurePassword,
+              decoration: InputDecoration(
+                labelText: 'Mot de passe',
+                prefixIcon: const Icon(Icons.lock_outline_rounded),
+                suffixIcon: IconButton(
+                  tooltip: _obscurePassword ? 'Afficher' : 'Masquer',
+                  icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                ),
+                helperText: "Première connexion ? Le mot de passe vous est donné par l'école.",
+                helperMaxLines: 2,
+              ),
+              validator: (value) => value == null || value.isEmpty ? 'Mot de passe requis' : null,
+              onFieldSubmitted: (_) => _handleLogin(),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [souvenir, TextButton(onPressed: _motDePasseOublie, child: const Text('Mot de passe oublié ?'))],
+            ),
+            const SizedBox(height: 12),
+            boutonConnexion,
+          ]
+        : <Widget>[
+            if (_errorMessage != null) ...[const SizedBox(height: 8), Avis(_errorMessage!, couleur: rouge, icone: Icons.error_outline_rounded)],
+            if (_carte != null) ...[
+              const SizedBox(height: 8),
+              _carteReconnue(),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: isLoading ? null : _entrerAvecCarte,
+                style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 50)),
+                icon: isLoading ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.login_rounded, size: 20),
+                label: const Text("C'est moi : entrer"),
+              ),
+            ] else ...[
+              Text('Scanne le QR code de ta carte scolaire.', style: theme.textTheme.bodyMedium),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: isLoading || _identification ? null : _scannerCarte,
+                style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 50)),
+                icon: _identification
+                    ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.qr_code_scanner_rounded, size: 22),
+                label: const Text('Scanner ma carte'),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                child: Row(children: [
+                  const Expanded(child: Divider()),
+                  Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('ou, sans la carte', style: theme.textTheme.bodySmall)),
+                  const Expanded(child: Divider()),
+                ]),
+              ),
+              TextFormField(
+                controller: _credentialController,
+                textCapitalization: TextCapitalization.characters,
+                decoration: const InputDecoration(labelText: 'Matricule', prefixIcon: Icon(Icons.badge_outlined)),
+                validator: (value) => value == null || value.trim().isEmpty ? 'Matricule requis' : null,
+              ),
+              const SizedBox(height: 16),
+              FormField<DateTime>(
+                validator: (_) => _naissance == null ? 'Date de naissance requise' : null,
+                builder: (champ) => InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () async {
+                    await _choisirNaissance();
+                    champ.didChange(_naissance);
+                  },
+                  child: InputDecorator(
+                    isEmpty: _naissance == null,
+                    decoration: InputDecoration(labelText: 'Date de naissance', prefixIcon: const Icon(Icons.cake_outlined), errorText: champ.errorText),
+                    child: Text(_naissance == null ? '' : dateCourte(dateApi(_naissance!)), style: theme.textTheme.bodyLarge),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Align(alignment: Alignment.centerLeft, child: souvenir),
+              const SizedBox(height: 12),
+              boutonConnexion,
+            ],
+          ];
 
     return Scaffold(
       body: SafeArea(
@@ -196,11 +340,11 @@ class _LoginScreenState extends State<LoginScreen> {
               constraints: const BoxConstraints(maxWidth: 440),
               child: Column(
                 children: [
-                  // Emblème et nom de GEST'PARC
+                  // Emblème et nom de l'application
                   Image.asset('assets/images/logo_embleme.png', height: 72, width: 72, fit: BoxFit.contain),
                   const SizedBox(height: 12),
-                  Text('GEST’PARC', style: theme.textTheme.headlineSmall?.copyWith(letterSpacing: 1)),
-                  Text('Suivi de la scolarité', style: theme.textTheme.bodyMedium),
+                  Text(app.nom, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall?.copyWith(letterSpacing: 0.5)),
+                  Text(app.devise, textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
                   const SizedBox(height: 28),
                   Carte(
                     marge: EdgeInsets.zero,
@@ -212,74 +356,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         children: [
                           Text('Connexion', style: theme.textTheme.headlineMedium),
                           const SizedBox(height: 4),
-                          Text(
-                            _carte != null ? 'Carte reconnue. Saisissez votre mot de passe.' : 'Saisissez votre matricule et votre mot de passe.',
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                          const SizedBox(height: 20),
-                          if (_errorMessage != null) Avis(_errorMessage!, couleur: rouge, icone: Icons.error_outline_rounded),
-                          if (_carte != null)
-                            _carteReconnue()
-                          else ...[
-                            TextFormField(
-                              controller: _credentialController,
-                              textCapitalization: TextCapitalization.characters,
-                              decoration: const InputDecoration(labelText: 'Matricule', prefixIcon: Icon(Icons.badge_outlined)),
-                              validator: (value) => value == null || value.isEmpty ? 'Matricule requis' : null,
-                            ),
-                            const SizedBox(height: 10),
-                            OutlinedButton.icon(
-                              onPressed: isLoading || _identification ? null : _scannerCarte,
-                              icon: _identification
-                                  ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                                  : const Icon(Icons.qr_code_scanner_rounded, size: 20),
-                              label: const Text('Élève : scanner ma carte scolaire'),
-                            ),
-                          ],
-                          const SizedBox(height: 16),
-                          TextFormField(
-                            controller: _passwordController,
-                            obscureText: _obscurePassword,
-                            decoration: InputDecoration(
-                              labelText: 'Mot de passe',
-                              prefixIcon: const Icon(Icons.lock_outline_rounded),
-                              suffixIcon: IconButton(
-                                tooltip: _obscurePassword ? 'Afficher' : 'Masquer',
-                                icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
-                                onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                              ),
-                              helperText: "Première connexion ? Demandez votre mot de passe à l'établissement.",
-                              helperMaxLines: 2,
-                            ),
-                            validator: (value) => value == null || value.isEmpty ? 'Mot de passe requis' : null,
-                            onFieldSubmitted: (_) => _handleLogin(),
-                          ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            alignment: WrapAlignment.spaceBetween,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              if (_carte == null)
-                                InkWell(
-                                  borderRadius: BorderRadius.circular(8),
-                                  onTap: () => setState(() => _rememberMe = !_rememberMe),
-                                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                    Checkbox(value: _rememberMe, onChanged: (val) => setState(() => _rememberMe = val!)),
-                                    Flexible(child: Text('Se souvenir de moi', style: theme.textTheme.bodyMedium)),
-                                    const SizedBox(width: 8),
-                                  ]),
-                                ),
-                              TextButton(onPressed: _motDePasseOublie, child: const Text('Mot de passe oublié ?')),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          FilledButton(
-                            onPressed: isLoading ? null : _handleLogin,
-                            style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 50)),
-                            child: isLoading
-                                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                : const Text('Se connecter'),
-                          ),
+                          ...formulaire,
                         ],
                       ),
                     ),

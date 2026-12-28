@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
+import 'package:gestparc/core/config/application.dart';
 import 'package:gestparc/core/network/api.dart';
 import 'package:gestparc/core/network/dio_client.dart';
 import 'package:gestparc/core/routes/app_router.dart';
@@ -70,7 +71,7 @@ class MyApp extends StatelessWidget {
     final ecole = context.watch<EtablissementProvider>();
 
     return MaterialApp.router(
-      title: 'GEST\'PARC',
+      title: Application.actuelle.nom,
       debugShowCheckedModeBanner: false,
       locale: const Locale('fr'),
       supportedLocales: const [Locale('fr')],

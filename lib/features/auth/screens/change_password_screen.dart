@@ -5,7 +5,9 @@ import 'package:gestparc/features/auth/providers/auth_provider.dart';
 
 /// Affiché après connexion tant que le mot de passe est provisoire.
 class ChangePasswordScreen extends StatefulWidget {
-  const ChangePasswordScreen({super.key});
+  /// Vrai quand le parent change son mot de passe de lui-même, depuis « Mon compte ».
+  final bool volontaire;
+  const ChangePasswordScreen({super.key, this.volontaire = false});
 
   @override
   State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
@@ -36,8 +38,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     });
 
     try {
-      // Le routeur redirige vers l'accueil dès que le mot de passe est changé.
+      // Mot de passe provisoire : le routeur redirige vers l'accueil dès qu'il est changé.
       await context.read<AuthProvider>().changePassword(_current.text, _password.text);
+      if (widget.volontaire && mounted) {
+        annoncer(ScaffoldMessenger.of(context), 'Mot de passe changé.');
+        Navigator.of(context).pop();
+      }
     } catch (e) {
       if (mounted) {
         setState(() => _errorMessage = e.toString().replaceAll('Exception: ', ''));
@@ -68,8 +74,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Nouveau mot de passe'),
-        automaticallyImplyLeading: false,
+        automaticallyImplyLeading: widget.volontaire,
         actions: [
+          if (!widget.volontaire)
           TextButton(
             onPressed: () => context.read<AuthProvider>().logout(),
             child: const Text('Déconnexion'),
@@ -86,12 +93,18 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Avis('Votre mot de passe est provisoire. Choisissez le vôtre (au moins 8 caractères) pour accéder à votre espace.', icone: Icons.lock_outline_rounded),
+                Avis(
+                  widget.volontaire
+                      ? 'Choisissez un nouveau mot de passe, d’au moins 8 caractères.'
+                      : 'Votre mot de passe est provisoire. Choisissez le vôtre (au moins 8 caractères) pour accéder à votre espace.',
+                  icone: Icons.lock_outline_rounded,
+                  couleur: widget.volontaire ? gris : orange,
+                ),
                 const SizedBox(height: 8),
                 if (_errorMessage != null) Avis(_errorMessage!, couleur: rouge, icone: Icons.error_outline_rounded),
                 _field(
                   _current,
-                  'Mot de passe provisoire',
+                  widget.volontaire ? 'Mot de passe actuel' : 'Mot de passe provisoire',
                   (v) => v == null || v.isEmpty ? 'Champ requis' : null,
                 ),
                 _field(

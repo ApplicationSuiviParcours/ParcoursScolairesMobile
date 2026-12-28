@@ -158,13 +158,13 @@ class EleveProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadEmploi({int? childId, bool enseignant = false}) async {
+  Future<void> loadEmploi({int? childId}) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      final endpoint = enseignant ? 'enseignant/emploi-du-temps' : childId != null ? 'parent/eleve/$childId/emploi-du-temps' : 'eleve/emploi-du-temps';
+      final endpoint = childId != null ? 'parent/eleve/$childId/emploi-du-temps' : 'eleve/emploi-du-temps';
       final response = await _eleveService.dioClient.dio.get(endpoint);
       final data = response.data;
       

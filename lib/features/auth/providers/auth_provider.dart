@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:gestparc/core/config/application.dart';
 import 'package:gestparc/features/auth/services/auth_service.dart';
 
 enum AuthState { initial, unauthenticated, authenticating, authenticated }
@@ -11,6 +12,7 @@ class AuthProvider extends ChangeNotifier {
   AuthState _status = AuthState.initial;
   Map<String, dynamic>? _user;
   String? _role;
+  /// Matricule (élève) ou numéro de téléphone (parent) gardé avec « Se souvenir de moi ».
   String? _savedMatricule;
 
   AuthProvider(this._authService) {
@@ -23,7 +25,8 @@ class AuthProvider extends ChangeNotifier {
   String? get savedMatricule => _savedMatricule;
 
   /// Vrai tant que l'utilisateur n'a pas remplacé son mot de passe provisoire.
-  bool get mustChangePassword => _user?['must_change_password'] == true;
+  /// L'élève n'a pas de mot de passe : seul le parent est concerné.
+  bool get mustChangePassword => _role == 'parent' && _user?['must_change_password'] == true;
 
   Future<void> changePassword(String current, String password) async {
     final data = await _authService.changePassword(current, password);
@@ -36,7 +39,12 @@ class AuthProvider extends ChangeNotifier {
     final savedRole = await _secureStorage.read(key: 'user_role');
     _savedMatricule = await _secureStorage.read(key: 'saved_matricule');
     
-    if (token != null && savedRole != null) {
+    // Un compte d'un autre profil ne s'ouvre pas dans cette application
+    if (token != null && savedRole != null && savedRole != Application.actuelle.role) {
+      await _secureStorage.delete(key: 'auth_token');
+      await _secureStorage.delete(key: 'user_role');
+      _status = AuthState.unauthenticated;
+    } else if (token != null && savedRole != null) {
       _role = savedRole;
       _status = AuthState.authenticated;
       
@@ -58,11 +66,16 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> login(String credential, String password, {String role = 'user', bool remember = false}) =>
-      _connecter(() => _authService.login(credential, password, role: role, remember: remember), matricule: credential, remember: remember);
+  /// Élève : le QR code de sa carte suffit. L'identifiant gardé n'est pas touché.
+  Future<bool> connexionCarte(String carte) => _connecter(() => _authService.connexionCarte(carte));
 
-  /// Connexion avec la carte scolaire scannée et le mot de passe. Le matricule enregistré n'est pas touché.
-  Future<bool> loginAvecCarte(String carte, String password) => _connecter(() => _authService.loginCarte(carte, password));
+  /// Élève sans sa carte : matricule et date de naissance (AAAA-MM-JJ).
+  Future<bool> connexionEleve(String matricule, String dateNaissance, {bool remember = false}) =>
+      _connecter(() => _authService.connexionEleve(matricule, dateNaissance), matricule: matricule, remember: remember);
+
+  /// Parent : numéro de téléphone et mot de passe.
+  Future<bool> connexionParent(String telephone, String password, {bool remember = false}) =>
+      _connecter(() => _authService.connexionParent(telephone, password), matricule: telephone, remember: remember);
 
   Future<Map<String, dynamic>> identifierCarte(String carte) => _authService.identifierCarte(carte);
 
@@ -77,11 +90,7 @@ class AuthProvider extends ChangeNotifier {
       _user = data['user'];
       
       // Extract role from UserResource returned by the API
-      if (_user != null && _user!.containsKey('role')) {
-        _role = _user!['role'];
-      } else {
-        _role = 'eleve'; // Default fallback
-      }
+      _role = '${_user?['role'] ?? Application.actuelle.role}';
 
       await _secureStorage.write(key: 'auth_token', value: token);
       await _secureStorage.write(key: 'user_role', value: _role);

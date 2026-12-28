@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gestparc/core/config/application.dart';
 import 'package:gestparc/core/network/api.dart';
 import 'package:gestparc/core/network/dio_client.dart';
 import 'package:gestparc/features/auth/providers/auth_provider.dart';
@@ -55,6 +56,8 @@ void main() {
   });
 
   testWidgets('mot de passe oublié : envoi de l’adresse et réponse du serveur', (t) async {
+    Application.actuelle = Application.parent;
+    addTearDown(() => Application.actuelle = Application.eleve);
     final serveur = ServeurSimule({'POST mot-de-passe-oublie': {'message': 'Si cette adresse est enregistrée, un lien vient d’être envoyé.'}});
     await monter(t, const LoginScreen(), serveur);
 
@@ -67,6 +70,52 @@ void main() {
     expect(serveur.envois.single.$1, 'POST mot-de-passe-oublie');
     expect((serveur.envois.single.$2 as Map)['email'], 'maman@famille.test');
     expect(find.textContaining('un lien vient d’être envoyé'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('le parent se connecte avec son numéro et son mot de passe', (t) async {
+    Application.actuelle = Application.parent;
+    addTearDown(() => Application.actuelle = Application.eleve);
+    final serveur = ServeurSimule({'POST login': (422, {'message': 'x', 'errors': {'telephone': ['Numéro de téléphone ou mot de passe incorrect.']}})});
+    await monter(t, const LoginScreen(), serveur);
+
+    expect(find.text("GEST'PARC Parents"), findsOneWidget);
+    expect(find.text('Scanner ma carte'), findsNothing);
+    await t.enterText(find.widgetWithText(TextFormField, 'Numéro de téléphone'), '06 906 08 93');
+    await t.enterText(find.widgetWithText(TextFormField, 'Mot de passe'), 'secret');
+    await t.tap(find.text('Se connecter'));
+    await t.pumpAndSettle();
+
+    expect(serveur.envois.single.$2, {'role': 'parent', 'telephone': '06 906 08 93', 'password': 'secret'});
+    expect(find.text('Numéro de téléphone ou mot de passe incorrect.'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets('l’élève entre avec sa carte, ou son matricule et sa date de naissance, sans mot de passe', (t) async {
+    final serveur = ServeurSimule({'POST login': (422, {'message': 'x', 'errors': {'matricule': ['Matricule ou date de naissance incorrect.']}})});
+    await monter(t, const LoginScreen(), serveur);
+
+    expect(find.text("GEST'PARC Élèves"), findsOneWidget);
+    expect(find.text('Scanner ma carte'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, 'Mot de passe'), findsNothing);
+
+    // Sans date de naissance, rien n'est envoyé
+    await t.enterText(find.widgetWithText(TextFormField, 'Matricule'), 'PSE13/25/A3');
+    await t.tap(find.text('Se connecter'));
+    await t.pumpAndSettle();
+    expect(serveur.envois, isEmpty);
+    expect(find.text('Date de naissance requise'), findsOneWidget);
+
+    await t.tap(find.text('Date de naissance'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField).last, '03/02/2014');
+    await t.tap(find.text('OK'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Se connecter'));
+    await t.pumpAndSettle();
+
+    expect(serveur.envois.single.$2, {'role': 'eleve', 'matricule': 'PSE13/25/A3', 'date_naissance': '2014-03-02'});
+    expect(find.text('Matricule ou date de naissance incorrect.'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 

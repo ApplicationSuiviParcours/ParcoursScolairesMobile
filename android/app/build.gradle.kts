@@ -27,6 +27,23 @@ android {
         multiDexEnabled = true
     }
 
+    // Deux applications à partir du même code :
+    // flutter build apk --release --flavor eleve   → GEST'PARC Élèves
+    // flutter build apk --release --flavor parent  → GEST'PARC Parents
+    flavorDimensions += "application"
+    productFlavors {
+        create("eleve") {
+            dimension = "application"
+            applicationIdSuffix = ".eleves"
+            resValue("string", "app_name", "GEST\\'PARC Élèves")
+        }
+        create("parent") {
+            dimension = "application"
+            applicationIdSuffix = ".parents"
+            resValue("string", "app_name", "GEST\\'PARC Parents")
+        }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("debug")
