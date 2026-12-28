@@ -33,6 +33,27 @@ class AuthService {
     }
   }
 
+  /// Carte scolaire scannée : à qui elle appartient (prénom, nom, classe, école).
+  Future<Map<String, dynamic>> identifierCarte(String carte) => _envoyer(ApiConstants.identifierCarte, {'carte': carte});
+
+  /// Connexion avec la carte : le QR code remplace le matricule, le mot de passe reste demandé.
+  Future<Map<String, dynamic>> loginCarte(String carte, String password) =>
+      _envoyer(ApiConstants.login, {'carte': carte, 'password': password});
+
+  Future<Map<String, dynamic>> _envoyer(String chemin, Map<String, dynamic> donnees) async {
+    try {
+      final response = await _dioClient.dio.post(chemin, data: donnees);
+      return response.data;
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is Map && data['errors'] is Map) {
+        throw Exception((data['errors'] as Map).values.first[0]);
+      }
+      if (data is Map && data['message'] is String) throw Exception(data['message']);
+      throw Exception('Erreur de connexion au serveur. Vérifiez votre connexion internet.');
+    }
+  }
+
   Future<Map<String, dynamic>> changePassword(String current, String password) async {
     try {
       final response = await _dioClient.dio.post(

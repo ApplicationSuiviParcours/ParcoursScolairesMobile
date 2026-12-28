@@ -38,6 +38,7 @@ class ApiConstants {
 
   // Auth endpoints
   static const String login = 'login';
+  static const String identifierCarte = 'carte/identifier';
   static const String logout = 'logout';
   static const String user = 'user';
   static const String changePassword = 'change-password';

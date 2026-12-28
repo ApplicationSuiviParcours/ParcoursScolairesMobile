@@ -58,12 +58,20 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<bool> login(String credential, String password, {String role = 'user', bool remember = false}) async {
+  Future<bool> login(String credential, String password, {String role = 'user', bool remember = false}) =>
+      _connecter(() => _authService.login(credential, password, role: role, remember: remember), matricule: credential, remember: remember);
+
+  /// Connexion avec la carte scolaire scannée et le mot de passe. Le matricule enregistré n'est pas touché.
+  Future<bool> loginAvecCarte(String carte, String password) => _connecter(() => _authService.loginCarte(carte, password));
+
+  Future<Map<String, dynamic>> identifierCarte(String carte) => _authService.identifierCarte(carte);
+
+  Future<bool> _connecter(Future<Map<String, dynamic>> Function() appel, {String? matricule, bool remember = false}) async {
     _status = AuthState.authenticating;
     notifyListeners();
 
     try {
-      final data = await _authService.login(credential, password, role: role, remember: remember);
+      final data = await appel();
       
       final token = data['token'];
       _user = data['user'];
@@ -78,10 +86,10 @@ class AuthProvider extends ChangeNotifier {
       await _secureStorage.write(key: 'auth_token', value: token);
       await _secureStorage.write(key: 'user_role', value: _role);
 
-      if (remember) {
-        await _secureStorage.write(key: 'saved_matricule', value: credential);
-        _savedMatricule = credential;
-      } else {
+      if (matricule != null && remember) {
+        await _secureStorage.write(key: 'saved_matricule', value: matricule);
+        _savedMatricule = matricule;
+      } else if (matricule != null) {
         await _secureStorage.delete(key: 'saved_matricule');
         _savedMatricule = null;
       }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:gestparc/features/auth/providers/auth_provider.dart';
 import 'package:gestparc/core/network/api.dart';
+import 'package:gestparc/features/auth/screens/scanner_carte_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -18,6 +19,11 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   bool _rememberMe = false;
   String? _errorMessage;
+
+  /// Lien lu sur la carte scolaire, et l'élève à qui elle appartient.
+  String? _carte;
+  Map<String, dynamic>? _eleveCarte;
+  bool _identification = false;
 
   @override
   void initState() {
@@ -46,12 +52,16 @@ class _LoginScreenState extends State<LoginScreen> {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
 
     try {
-      await authProvider.login(
-        _credentialController.text.trim(),
-        _passwordController.text,
-        role: 'user', 
-        remember: _rememberMe,
-      );
+      if (_carte != null) {
+        await authProvider.loginAvecCarte(_carte!, _passwordController.text);
+      } else {
+        await authProvider.login(
+          _credentialController.text.trim(),
+          _passwordController.text,
+          role: 'user',
+          remember: _rememberMe,
+        );
+      }
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -59,6 +69,59 @@ class _LoginScreenState extends State<LoginScreen> {
         });
       }
     }
+  }
+
+  /// Ouvre l'appareil photo, lit la carte, puis affiche à qui elle appartient.
+  Future<void> _scannerCarte() async {
+    final lien = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const ScannerCarteScreen()));
+    if (lien == null || !mounted) return;
+
+    setState(() { _identification = true; _errorMessage = null; });
+    try {
+      final reponse = await context.read<AuthProvider>().identifierCarte(lien);
+      if (!mounted) return;
+      setState(() {
+        _carte = lien;
+        _eleveCarte = Map<String, dynamic>.from(reponse['eleve'] as Map)..['ecole'] = reponse['ecole'];
+      });
+    } catch (e) {
+      if (mounted) setState(() => _errorMessage = e.toString().replaceAll('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _identification = false);
+    }
+  }
+
+  void _oublierCarte() => setState(() { _carte = null; _eleveCarte = null; _errorMessage = null; });
+
+  Widget _carteReconnue() {
+    final e = _eleveCarte!;
+    final details = [e['classe'], e['ecole']].whereType<String>().where((t) => t.isNotEmpty).join(' · ');
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 12, 4, 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFCBD5E1)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.badge_rounded, color: Color(0xFF16A34A)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${e['prenom'] ?? ''} ${e['nom'] ?? ''}'.trim(),
+                    style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700, color: const Color(0xFF0F172A))),
+                if (details.isNotEmpty)
+                  Text(details, style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF64748B))),
+              ],
+            ),
+          ),
+          TextButton(onPressed: _oublierCarte, child: const Text('Changer')),
+        ],
+      ),
+    );
   }
 
   /// Envoie le lien de réinitialisation à l'adresse e-mail du compte.
@@ -226,7 +289,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              'Saisissez votre matricule et votre mot de passe.',
+                              _carte != null
+                                  ? 'Carte reconnue. Saisissez votre mot de passe.'
+                                  : 'Saisissez votre matricule et votre mot de passe.',
                               style: GoogleFonts.inter(
                                 fontSize: 14,
                                 color: const Color(0xFF64748B),
@@ -251,22 +316,38 @@ class _LoginScreenState extends State<LoginScreen> {
                                 ),
                               ),
 
-                            TextFormField(
-                              controller: _credentialController,
-                              textCapitalization: TextCapitalization.characters,
-                              style: const TextStyle(color: Color(0xFF0F172A)),
-                              decoration: InputDecoration(
-                                labelText: 'Numéro Matricule',
-                                labelStyle: const TextStyle(color: Color(0xFF64748B)),
-                                prefixIcon: const Icon(Icons.badge_rounded, color: Color(0xFF64748B)),
-                                hintText: 'EX: PAR-2024-001',
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(16),
+                            if (_carte != null)
+                              _carteReconnue()
+                            else ...[
+                              TextFormField(
+                                controller: _credentialController,
+                                textCapitalization: TextCapitalization.characters,
+                                style: const TextStyle(color: Color(0xFF0F172A)),
+                                decoration: InputDecoration(
+                                  labelText: 'Numéro Matricule',
+                                  labelStyle: const TextStyle(color: Color(0xFF64748B)),
+                                  prefixIcon: const Icon(Icons.badge_rounded, color: Color(0xFF64748B)),
+                                  hintText: 'EX: PAR-2024-001',
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                ),
+                                validator: (value) => 
+                                  value == null || value.isEmpty ? 'Matricule requis' : null,
+                              ),
+                              const SizedBox(height: 12),
+                              OutlinedButton.icon(
+                                onPressed: isLoading || _identification ? null : _scannerCarte,
+                                icon: _identification
+                                    ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                                    : const Icon(Icons.qr_code_scanner_rounded),
+                                label: const Text('Élève : scanner ma carte scolaire'),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                                 ),
                               ),
-                              validator: (value) => 
-                                value == null || value.isEmpty ? 'Matricule requis' : null,
-                            ),
+                            ],
                             const SizedBox(height: 16),
 
                             TextFormField(
@@ -297,7 +378,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 16),
 
-                            Row(
+                            if (_carte == null) Row(
                               children: [
                                 Checkbox(
                                   value: _rememberMe,
