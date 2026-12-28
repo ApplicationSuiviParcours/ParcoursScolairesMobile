@@ -1,39 +1,22 @@
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 class ApiConstants {
-  /// Toggle this flag to switch between local development and production
-  static const bool useLocalServer = false;
-
-  /// Autre serveur choisi à la compilation : --dart-define=API_URL=http://…/api/
+  /// Serveur choisi à la compilation, prioritaire : --dart-define=API_URL=http://…/api/
   static const String _serveurImpose = String.fromEnvironment('API_URL');
 
-  /// Production API URL
+  /// Site en ligne : utilisé par les APK de distribution (flutter build apk --release).
   static const String productionUrl = 'https://gestparc.itmaster-africa.com/api/';
 
-  /// Local API URLs for different environments
-  static const String localAndroidUrl = 'http://10.0.2.2:8000/api/';
-  static const String localIosOrDesktopUrl = 'http://localhost:8000/api/';
-  static const String localWebUrl = 'http://localhost:8000/api/';
-  
-  /// If testing on a physical device, replace with your machine's local IP (e.g., http://192.168.1.100:8000/api/)
-  static const String localPhysicalDeviceUrl = 'http://192.168.1.100:8000/api/';
+  /// Ordinateur de développement sur le Wi-Fi : utilisé pendant les essais (flutter run).
+  /// Le téléphone (ou l'émulateur) et l'ordinateur doivent être sur le même réseau,
+  /// et le serveur lancé avec : php artisan serve --host=0.0.0.0 --port=8000
+  /// Si l'adresse de l'ordinateur change (commande : hostname -I), mettez-la à jour ici.
+  static const String localUrl = 'http://192.168.1.79:8000/api/';
 
-  /// Base URL of the Laravel API
-  /// Resolves automatically depending on the platform when [useLocalServer] is true.
+  /// Adresse de l'API : imposée, sinon l'ordinateur pendant les essais, sinon le site en ligne.
   static String get baseUrl {
     if (_serveurImpose.isNotEmpty) return _serveurImpose;
-    if (useLocalServer) {
-      if (kIsWeb) {
-        return localWebUrl;
-      }
-      // Note: We use localPhysicalDeviceUrl if testing on a real physical device.
-      // You can manually return localPhysicalDeviceUrl if testing on physical devices.
-      return Platform.isAndroid ? localAndroidUrl : localIosOrDesktopUrl;
-    }
-    
-    // URL de production hébergée
-    return productionUrl;
+    return kReleaseMode ? productionUrl : localUrl;
   }
 
   // Auth endpoints
