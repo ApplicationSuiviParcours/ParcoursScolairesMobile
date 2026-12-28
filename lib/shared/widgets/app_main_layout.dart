@@ -26,13 +26,6 @@ class AppMainLayout extends StatelessWidget {
     final accueil = NavItem(icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Accueil', route: base);
 
     return switch (role) {
-      'eleve' => [
-          accueil,
-          NavItem(icon: Icons.assignment_outlined, activeIcon: Icons.assignment_rounded, label: 'Notes', route: '$base/notes'),
-          NavItem(icon: Icons.calendar_today_outlined, activeIcon: Icons.calendar_today_rounded, label: 'Horaires', route: '$base/emploi'),
-          notifications,
-          compte,
-        ],
       'enseignant' => [
           accueil,
           NavItem(icon: Icons.how_to_reg_outlined, activeIcon: Icons.how_to_reg_rounded, label: 'Appel', route: '$base/appel'),

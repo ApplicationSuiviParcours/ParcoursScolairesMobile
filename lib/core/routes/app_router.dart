@@ -9,6 +9,7 @@ import 'package:gestparc/features/eleve/screens/bulletins_screen.dart';
 import 'package:gestparc/features/eleve/screens/bulletin_detail_screen.dart';
 import 'package:gestparc/features/eleve/screens/emploi_screen.dart';
 import 'package:gestparc/features/eleve/screens/parcours_screen.dart';
+import 'package:gestparc/features/eleve/screens/scolarite_screens.dart';
 import 'package:gestparc/features/cours/cours_screen.dart';
 import 'package:gestparc/features/enseignant/appel_screen.dart';
 import 'package:gestparc/features/enseignant/cours_enseignant_screen.dart';
@@ -131,6 +132,10 @@ class AppRouter {
               ),
               GoRoute(path: 'paiements', name: 'eleve_paiements', builder: (context, state) => const PaiementsScreen()),
               GoRoute(path: 'cours', name: 'eleve_cours', builder: (context, state) => const CoursScreen()),
+              GoRoute(path: 'matieres', name: 'eleve_matieres', builder: (context, state) => const MatieresScreen()),
+              GoRoute(path: 'enseignants', name: 'eleve_enseignants', builder: (context, state) => const EnseignantsScreen()),
+              GoRoute(path: 'examens', name: 'eleve_examens', builder: (context, state) => ExamensScreen(resultats: state.uri.queryParameters['onglet'] == 'resultats')),
+              GoRoute(path: 'programme', name: 'eleve_programme', builder: (context, state) => const ProgrammeScreen()),
             ],
           ),
           
@@ -212,6 +217,14 @@ class AppRouter {
                     name: 'parent_enfant_cours',
                     builder: (context, state) => CoursScreen(childId: int.parse(state.pathParameters['id']!)),
                   ),
+                  GoRoute(path: 'matieres', name: 'parent_enfant_matieres', builder: (context, state) => MatieresScreen(childId: int.parse(state.pathParameters['id']!))),
+                  GoRoute(path: 'enseignants', name: 'parent_enfant_enseignants', builder: (context, state) => EnseignantsScreen(childId: int.parse(state.pathParameters['id']!))),
+                  GoRoute(
+                    path: 'examens',
+                    name: 'parent_enfant_examens',
+                    builder: (context, state) => ExamensScreen(childId: int.parse(state.pathParameters['id']!), resultats: state.uri.queryParameters['onglet'] == 'resultats'),
+                  ),
+                  GoRoute(path: 'programme', name: 'parent_enfant_programme', builder: (context, state) => ProgrammeScreen(childId: int.parse(state.pathParameters['id']!))),
                 ],
               ),
             ],

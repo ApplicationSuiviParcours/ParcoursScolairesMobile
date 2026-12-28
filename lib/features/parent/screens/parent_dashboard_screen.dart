@@ -4,7 +4,6 @@ import 'package:gestparc/features/auth/providers/auth_provider.dart';
 import 'package:gestparc/features/notifications/providers/notification_provider.dart';
 import 'package:gestparc/features/parent/providers/parent_provider.dart';
 import 'package:gestparc/shared/widgets/accueil.dart';
-import 'package:gestparc/shared/widgets/app_drawer.dart';
 import 'package:gestparc/shared/widgets/page_chargee.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -41,7 +40,6 @@ class _ParentDashboardScreenState extends State<ParentDashboardScreen> {
     final prenom = '${user?['profile']?['prenom'] ?? '${user?['name'] ?? ''}'.split(' ').first}';
 
     return Scaffold(
-      drawer: const AppDrawer(),
       appBar: AppBar(title: const Text('Accueil'), actions: const [BoutonNotifications(), BoutonProfil()]),
       body: RefreshIndicator(
         onRefresh: _refreshData,

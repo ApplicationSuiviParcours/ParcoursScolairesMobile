@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:gestparc/core/network/api.dart';
 import 'package:gestparc/shared/widgets/accueil.dart';
-import 'package:gestparc/shared/widgets/app_drawer.dart';
 import 'package:gestparc/shared/widgets/page_chargee.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -12,7 +11,6 @@ class EnseignantDashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PageChargee(
         titre: 'Accueil',
-        tiroir: const AppDrawer(),
         menu: const Row(mainAxisSize: MainAxisSize.min, children: [BoutonNotifications(), BoutonProfil()]),
         charger: () => context.read<Api>().get('enseignant/dashboard'),
         contenu: (context, d, recharger) {

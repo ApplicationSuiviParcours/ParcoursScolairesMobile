@@ -33,9 +33,8 @@ class PageChargee extends StatefulWidget {
   final List<Widget> Function(BuildContext context, Map<String, dynamic> donnees, Future<void> Function() recharger) contenu;
   final Widget? Function(BuildContext context, Map<String, dynamic> donnees, Future<void> Function() recharger)? bouton;
   final Widget? menu;
-  final Widget? tiroir;
 
-  const PageChargee({super.key, required this.titre, required this.charger, required this.contenu, this.bouton, this.menu, this.tiroir});
+  const PageChargee({super.key, required this.titre, required this.charger, required this.contenu, this.bouton, this.menu});
 
   @override
   State<PageChargee> createState() => _PageChargeeState();
@@ -74,7 +73,6 @@ class _PageChargeeState extends State<PageChargee> {
     final donnees = _donnees;
 
     return Scaffold(
-      drawer: widget.tiroir,
       appBar: AppBar(
         title: Text(widget.titre),
         actions: [if (widget.menu != null) widget.menu!],
